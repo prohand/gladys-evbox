@@ -389,7 +389,9 @@ export class CentralSystem extends EventEmitter {
           new OcppError('Timeout', `Charge point "${id}" did not answer ${action} in time`),
         );
       }, timeoutMs);
-      timer.unref?.();
+      // Not unref'd: someone awaits this call, so the timer must keep the
+      // event loop alive until the answer or the timeout (Node 22 otherwise
+      // exits with the promise still pending).
       this.pending.set(uniqueId, { id, action, resolve, reject, timer });
       if (!this.transport.send(id, buildCall(uniqueId, action, payload))) {
         this.settle(uniqueId, new OcppError('NotConnected', 'The OCPP gateway is not reachable'));
