@@ -1,21 +1,79 @@
 # EVBox
 
-Intégration EVBox pour Gladys Assistant.
+Pilotez vos bornes EVBox (Elvi, Livo, BusinessLine…) depuis Gladys, **en local**, grâce au protocole ouvert OCPP 1.6J : état de la prise, puissance de charge, courant, tension, énergie, démarrage et arrêt d'une charge, et limite du courant de charge.
+
+Intégration non officielle, sans lien avec EVBox.
+
+## Fonctionnement
+
+Une borne OCPP se connecte à un « système central » (serveur) qu'elle joint par le réseau. Cette intégration fait de Gladys ce système central : elle lance un petit point d'accès OCPP (le sous-conteneur `ocpp`, qui publie un port sur votre réseau), auquel la borne se connecte. Rien ne passe par internet.
+
+> **Important :** une borne OCPP ne parle qu'à **un seul** système central à la fois. Une fois dirigée vers Gladys, elle n'est plus reliée au cloud EVBox ni au serveur de votre fournisseur d'énergie ou de votre employeur (facturation, application…). Remettez son ancienne adresse pour revenir en arrière.
+
+## Prérequis
+
+- Une borne EVBox compatible **OCPP 1.6J** (OCPP sur WebSocket/JSON), ce qui est le cas des bornes murales EVBox actuelles.
+- L'accès aux réglages OCPP de la borne (URL du serveur), depuis l'application EVBox ou par votre installateur.
+- La borne et Gladys sur le même réseau local (le point d'accès utilise `ws://`, sans chiffrement : ne l'exposez pas sur internet).
 
 ## Installation
 
 1. Dans Gladys, ouvrez **Intégrations**, puis le store des intégrations externes.
-2. Cherchez **EVBox** et cliquez sur **Installer**.
-3. Attendez que le conteneur démarre : l'intégration apparaît dans la liste.
+2. Cherchez **EVBox** et cliquez sur **Installer**. L'écran d'installation présente le sous-conteneur `ocpp` et le port qu'il publie.
+3. Attendez le démarrage des conteneurs : l'intégration apparaît dans la liste.
+
+## Connecter la borne
+
+1. Ouvrez l'onglet **Configuration** de l'intégration. Le premier bloc donne l'adresse exacte à utiliser, par exemple `ws://192.168.1.10:41234/EVB-P1234567` : l'adresse de Gladys, le port choisi par Gladys pour le point d'accès OCPP, puis l'**identifiant** de la borne (en général son numéro de série, inscrit sur son étiquette).
+2. Si vous consultez Gladys via Gladys Plus ou un reverse proxy, remplacez le nom d'hôte par l'**adresse IP locale** de la machine Gladys : la borne doit la joindre sur votre réseau.
+3. Saisissez cette adresse comme URL du serveur OCPP de la borne, protocole OCPP 1.6J, et redémarrez-la si demandé.
+4. Quelques secondes plus tard, la borne apparaît dans l'onglet **Découverte** : ajoutez-la. Une borne à deux prises donne deux appareils (`#1`, `#2`).
 
 ## Configuration
 
-Ouvrez l'onglet **Configuration** de l'intégration et remplissez les champs demandés. Chaque champ est expliqué directement à l'écran. Enregistrez : l'intégration se connecte et affiche son état.
+| Champ                                  | Rôle                                                                                                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Courant de charge maximal              | Valeur la plus haute de la commande « limite du courant de charge » (6 à 80 A, 32 par défaut). Réglez-la selon votre installation. S'applique aux appareils ajoutés ensuite. |
+| Intervalle des mesures                 | Fréquence d'envoi des mesures pendant la charge (60 s par défaut, 0 garde le réglage de la borne).                                                                           |
+| Badge utilisé pour démarrer une charge | idTag envoyé quand Gladys démarre une charge ; il apparaît dans l'historique de la borne.                                                                                    |
+| Bornes autorisées                      | Identifiants autorisés à se connecter, séparés par des virgules. Vide : toute borne de votre réseau peut se connecter.                                                       |
 
-## Utilisation
+## Appareils
 
-Les appareils trouvés par l'intégration apparaissent dans Gladys. Vous pouvez les ajouter à vos tableaux de bord et les utiliser dans vos scènes.
+Chaque prise est un appareil avec ces fonctionnalités :
+
+| Fonctionnalité              | Description                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| État de la prise            | Disponible, occupée, réservée, indisponible ou en défaut.                               |
+| État de charge              | En charge, véhicule branché, en pause par le véhicule, en pause par la borne, terminée. |
+| Charge                      | Marche/arrêt : démarre (remote start) ou arrête (remote stop) une charge.               |
+| Véhicule branché            | Un véhicule est relié à la prise.                                                       |
+| Puissance de charge         | Puissance instantanée, en kW.                                                           |
+| Courant de charge           | Courant de la phase la plus chargée, en A.                                              |
+| Tension                     | Tension, en V.                                                                          |
+| Compteur d'énergie          | Compteur d'énergie de la prise, en kWh.                                                 |
+| Énergie de la session       | Énergie de la charge en cours, ou de la dernière, en kWh.                               |
+| Limite du courant de charge | Courant maximal accordé au véhicule, en A (profil de charge OCPP).                      |
+| Code d'erreur               | Code d'erreur OCPP de la prise (`NoError` quand tout va bien).                          |
+
+Le badge de l'appareil indique `local` tant que la borne est connectée, `injoignable` sinon. Les valeurs qu'une borne ne mesure pas restent vides.
+
+Idées de scènes : démarrer la charge au début des heures creuses, baisser le courant quand la maison consomme trop, recevoir un message à la fin de la charge ou quand la prise est en défaut.
+
+## Actions
+
+Dans l'onglet **Configuration** :
+
+- **Rafraîchir une borne** : demande à la borne de renvoyer son état et ses mesures.
+- **Déverrouiller le câble** : libère le câble bloqué dans la prise (si la borne le permet).
+- **Redémarrer une borne** : redémarrage doux (termine proprement la charge) ou complet.
+
+## Limites
+
+- OCPP 1.6J uniquement (pas OCPP 2.0.1), sans TLS ni mot de passe : gardez la borne sur votre réseau local et utilisez la liste « Bornes autorisées ».
+- Tous les badges présentés à la borne sont acceptés.
+- Le niveau de charge du véhicule (SoC) n'est pas affiché : les bornes en courant alternatif ne le connaissent pas.
 
 ## Aide
 
-Une question ou un problème ? Posez-la sur le [forum de la communauté Gladys](https://community.gladysassistant.com) ou ouvrez une issue sur le [dépôt GitHub](https://github.com/prohand/gladys-evbox/issues).
+Une question ou un problème ? Posez-la sur le [forum de la communauté Gladys](https://community.gladysassistant.com) ou ouvrez une issue sur le [dépôt GitHub](https://github.com/prohand/gladys-evbox/issues). Les logs des deux conteneurs (intégration et `ocpp`) sont dans la page de l'intégration dans Gladys.

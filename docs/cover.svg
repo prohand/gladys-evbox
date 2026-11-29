@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2b2e"/>
+      <stop offset="1" stop-color="#123f3a"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7f6"/>
+      <stop offset="1" stop-color="#d9e2df"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- Soft halo behind the charge point -->
+  <circle cx="230" cy="262" r="185" fill="#5fd068" opacity="0.08"/>
+  <circle cx="230" cy="262" r="135" fill="#5fd068" opacity="0.08"/>
+
+  <!-- Wall-mounted charge point -->
+  <rect x="160" y="112" width="140" height="210" rx="26" fill="url(#box)"/>
+  <rect x="160" y="112" width="140" height="210" rx="26" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2"/>
+  <!-- Status light ring -->
+  <circle cx="230" cy="190" r="40" fill="#0d2b2e"/>
+  <circle cx="230" cy="190" r="40" fill="none" stroke="#5fd068" stroke-width="7"/>
+  <!-- Lightning bolt -->
+  <path d="M236 160 L212 196 L228 196 L222 222 L248 184 L232 184 Z" fill="#5fd068"/>
+  <!-- Socket -->
+  <circle cx="230" cy="272" r="20" fill="#0d2b2e" opacity="0.85"/>
+  <circle cx="223" cy="267" r="3.5" fill="#d9e2df"/>
+  <circle cx="237" cy="267" r="3.5" fill="#d9e2df"/>
+  <circle cx="230" cy="279" r="3.5" fill="#d9e2df"/>
+
+  <!-- Cable and plug -->
+  <path d="M230 322 C230 392 180 400 170 432 C162 458 196 470 222 456" fill="none" stroke="#e8eeec" stroke-width="12" stroke-linecap="round"/>
+  <rect x="216" y="438" width="44" height="30" rx="9" fill="#e8eeec" transform="rotate(-28 238 453)"/>
+
+  <!-- Name -->
+  <text x="372" y="262" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="112" font-weight="bold" fill="#ffffff" letter-spacing="-2">EV<tspan fill="#5fd068">Box</tspan></text>
+  <rect x="376" y="292" width="300" height="5" rx="2.5" fill="#5fd068"/>
+  <text x="376" y="340" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="30" fill="#d9e2df">Local OCPP 1.6J charging</text>
+  <text x="376" y="382" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="24" fill="#8fb3ab">for Gladys Assistant</text>
+</svg>

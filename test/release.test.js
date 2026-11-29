@@ -31,8 +31,16 @@ test('bumpManifest only changes version and docker_image, keeping the layout', a
   assert.equal(manifest.version, '9.8.7');
   assert.equal(manifest.docker_image, 'ghcr.io/me/my-integration:9.8.7');
 
+  // version, docker_image, and the image of every sub-container running the
+  // integration's own image (the `ocpp` gateway).
+  const ownSubContainers = (JSON.parse(text).containers ?? []).filter(
+    (container) => container.docker_image === JSON.parse(text).docker_image,
+  );
   const changedLines = bumped.split('\n').filter((line, i) => line !== text.split('\n')[i]);
-  assert.equal(changedLines.length, 2);
+  assert.equal(changedLines.length, 2 + ownSubContainers.length);
+  for (const container of manifest.containers ?? []) {
+    assert.equal(container.docker_image, 'ghcr.io/me/my-integration:9.8.7');
+  }
   await assertPrettierClean(bumped, manifestPath);
 });
 
