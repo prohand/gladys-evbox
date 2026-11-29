@@ -112,9 +112,18 @@ jobs:
           IMAGE_REF: ${{ steps.meta.outputs.image_ref }}
         run: |
           # Manifest with `docker_image` pointing at the image just pushed,
-          # ready to paste into Gladys developer mode.
-          manifest=$(jq --arg image "$IMAGE_REF" '.docker_image = $image' \
-            gladys-assistant-integration.json)
+          # ready to paste into Gladys developer mode. The sub-containers that
+          # run the integration's own image (the `ocpp` gateway) follow it, or
+          # they would start the code of another tag.
+          manifest=$(jq --arg image "$IMAGE_REF" '
+            def name: sub("[:@][^/]*$"; "");
+            (.docker_image | name) as $own
+            | .docker_image = $image
+            | if .containers then
+                .containers |= map(
+                  if ((.docker_image // "") | name) == $own then .docker_image = $image else . end)
+              else . end
+          ' gladys-assistant-integration.json)
           {
             echo "## Docker build summary"
             echo ""

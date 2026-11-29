@@ -6,8 +6,9 @@
 # What it does, in one run:
 #   1. computes the next semver from `package.json` (npm version rules);
 #   2. writes it into `package.json`, `package-lock.json` AND the manifest
-#      (`gladys-assistant-integration.json`: both `version` and the
-#      `docker_image` tag, so the indexer and the image stay in lockstep);
+#      (`gladys-assistant-integration.json`: `version`, the `docker_image` tag
+#      and the tag of the sub-containers running the same image, so the
+#      indexer and the images stay in lockstep);
 #   3. commits the bump and pushes the `vX.Y.Z` tag;
 #   4. calls build.yml to publish the multi-arch image (`:X.Y.Z` + `:latest`);
 #   5. once the image is out, runs the store admission checks in full (image
@@ -71,26 +72,19 @@ jobs:
 
           image="ghcr.io/${GITHUB_REPOSITORY,,}:${new_version}"
 
-          # Keep the manifest in lockstep: the version the indexer reads AND the
-          # image tag Gladys pulls must both point at this release.
-          tmp="$(mktemp)"
-          jq --arg version "$new_version" --arg image "$image" \
-            '.version = $version | .docker_image = $image' \
-            gladys-assistant-integration.json > "$tmp"
-          mv "$tmp" gladys-assistant-integration.json
+          # Point the manifest at this release: `version`, `docker_image` AND
+          # every sub-container running the integration's own image (the `ocpp`
+          # gateway). A jq edit of `.docker_image` alone left the sub-container
+          # on the previous tag, so the store check failed with an HTTP 404 on
+          # `containers.0.docker_image`. The script also moves the
+          # `[Unreleased]` section of CHANGELOG.md under this version, and edits
+          # both files in place, keeping their Prettier layout.
+          node .github/scripts/release.mjs prepare "$new_version" "$image" \
+            "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
 
-          # jq does not edit two fields, it reprints the whole document in its
-          # own style — one array element per line, whatever it found. So every
-          # release used to hand back a manifest that fails `format:check`, and
-          # the next CI run on main went red for a file no human had touched.
-          # Give it back to Prettier, which owns the formatting of this repo.
-          npx prettier --write gladys-assistant-integration.json
-
-          # Move the [Unreleased] section of the changelog under the version this
-          # release ships, so CHANGELOG.md names it in the release commit.
-          node .github/scripts/changelog-release.mjs "$new_version"
-          npx --yes "prettier@$(node -p "require('./package.json').devDependencies.prettier")" \
-            --write CHANGELOG.md
+          # Belt and braces: hand both files back to the Prettier this
+          # repository pins, so `format:check` stays green on main.
+          npx prettier --write gladys-assistant-integration.json CHANGELOG.md
 
           echo "version=${new_version}" >> "$GITHUB_OUTPUT"
 

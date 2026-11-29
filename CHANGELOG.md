@@ -10,6 +10,11 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Fixed
+
+- The `ocpp` sub-container runs the image of the installed version again: in 1.2.0 it still
+  started the 1.1.0 image. The Release workflow now moves it with every release.
+
 ## [1.2.0] - 2026-11-29
 
 ### Fixed
