@@ -7,16 +7,15 @@
 #   1. computes the next semver from `package.json` (npm version rules);
 #   2. writes it into `package.json`, `package-lock.json` AND the manifest
 #      (`gladys-assistant-integration.json`: both `version` and the
-#      `docker_image` tag, so the indexer and the image stay in lockstep —
-#      with the sub-containers that run that same image);
-#   3. moves the `## [Unreleased]` section of `CHANGELOG.md` under the version;
-#   4. commits the bump and pushes the `vX.Y.Z` tag;
-#   5. calls build.yml to publish the multi-arch image (`:X.Y.Z` + `:latest`);
-#   6. calls github-release.yml to publish the GitHub Release of the tag.
+#      `docker_image` tag, so the indexer and the image stay in lockstep);
+#   3. commits the bump and pushes the `vX.Y.Z` tag;
+#   4. calls build.yml to publish the multi-arch image (`:X.Y.Z` + `:latest`);
+#   5. once the image is out, runs the store admission checks in full (image
+#      included), as the store indexer will.
 #
-# Why call build.yml and github-release.yml instead of relying on the tag push:
-# a tag pushed with the default GITHUB_TOKEN does NOT trigger other workflows,
-# so we invoke them ourselves. No personal access token to create.
+# Why call build.yml instead of relying on the tag push: a tag pushed with the
+# default GITHUB_TOKEN does NOT trigger other workflows, so we invoke the build
+# ourselves. No personal access token to create.
 # -----------------------------------------------------------------------------
 name: Release
 
@@ -47,11 +46,17 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
 
-      - name: Bump version, update the manifest and the changelog
+      # Only for the Prettier pass below, which has to run the version this
+      # repository pins rather than whatever `npx` would fetch.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bump version and update the manifest
         id: bump
         env:
           RELEASE_TYPE: ${{ inputs.release-type }}
@@ -67,12 +72,25 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}:${new_version}"
 
           # Keep the manifest in lockstep: the version the indexer reads AND the
-          # image tag Gladys pulls must both point at this release. The script
-          # rewrites those two values in place (re-printing the file with jq
-          # would break the Prettier layout, and the CI format check with it),
-          # and moves the [Unreleased] changes of CHANGELOG.md under the version.
-          node .github/scripts/release.mjs prepare "$new_version" "$image" \
-            "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          # image tag Gladys pulls must both point at this release.
+          tmp="$(mktemp)"
+          jq --arg version "$new_version" --arg image "$image" \
+            '.version = $version | .docker_image = $image' \
+            gladys-assistant-integration.json > "$tmp"
+          mv "$tmp" gladys-assistant-integration.json
+
+          # jq does not edit two fields, it reprints the whole document in its
+          # own style — one array element per line, whatever it found. So every
+          # release used to hand back a manifest that fails `format:check`, and
+          # the next CI run on main went red for a file no human had touched.
+          # Give it back to Prettier, which owns the formatting of this repo.
+          npx prettier --write gladys-assistant-integration.json
+
+          # Move the [Unreleased] section of the changelog under the version this
+          # release ships, so CHANGELOG.md names it in the release commit.
+          node .github/scripts/changelog-release.mjs "$new_version"
+          npx --yes "prettier@$(node -p "require('./package.json').devDependencies.prettier")" \
+            --write CHANGELOG.md
 
           echo "version=${new_version}" >> "$GITHUB_OUTPUT"
 
@@ -88,13 +106,13 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add package.json package-lock.json gladys-assistant-integration.json
-          if [ -f CHANGELOG.md ]; then git add CHANGELOG.md; fi
+          git add package.json package-lock.json gladys-assistant-integration.json CHANGELOG.md
           git commit -m "chore(release): ${VERSION}"
           git tag -a "v${VERSION}" -m "Release ${VERSION}"
 
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-          git push origin "v${VERSION}"
+          # One atomic push: GitHub can reject a tag pushed separately right after
+          # its commit ("missing necessary objects"), leaving a version without tag.
+          git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "v${VERSION}"
 
   # Build and publish the image for the version we just tagged.
   build:
@@ -106,10 +124,31 @@ jobs:
     with:
       version: ${{ needs.prepare.outputs.version }}
 
-  # Publish the GitHub Release of the new tag, once its image exists: the
-  # Gladys Supervision page links each version to the repository's releases.
+  # Publish the GitHub Release of the new tag: Gladys links the version on the
+  # Supervision page to the repository's releases.
   github-release:
-    needs: build
+    needs: prepare
     uses: ./.github/workflows/github-release.yml
     permissions:
       contents: write
+
+  # The store indexer's own admission checks, image included: the pull request
+  # CI skips the image check (not built yet), this is where it really runs.
+  store:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the released tag
+        uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.prepare.outputs.version }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Validate like the store indexer
+        run: npx --yes github:GladysAssistant/integration-store .

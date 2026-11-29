@@ -1,16 +1,18 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "EVBox",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Bornes EVBox (via OCPP ou cloud)",
+    "fr": "Intégration EVBox pour Gladys Assistant.",
+    "de": "EVBox-Integration für Gladys Assistant.",
+    "es": "Integración de EVBox para Gladys Assistant."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/prohand/gladys-evbox:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
+  "cover_image": "https://raw.githubusercontent.com/prohand/gladys-evbox/main/cover.png",
+  "categories": ["vehicles", "energy"],
   "transports": ["local", "cloud"],
   "config_schema": [
     {

@@ -1,0 +1,28 @@
+# -----------------------------------------------------------------------------
+# Gladys store admission checks, started by External Integration Creator before a
+# release (the image check is skipped: the image does not exist yet).
+# -----------------------------------------------------------------------------
+name: Store check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  store-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Store admission checks
+        run: npx --yes github:GladysAssistant/integration-store . --skip-image-check

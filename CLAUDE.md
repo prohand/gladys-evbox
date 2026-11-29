@@ -82,3 +82,43 @@ test/                             node --test, against the SDK's fake Gladys (in
   manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
+
+## Objectif
+
+Cette intégration s'appelle **EVBox**. Intégration EVBox pour Gladys Assistant.
+
+Cahier des charges écrit au lancement du projet :
+
+```text
+Reproduire dans Gladys l'intégration Home Assistant « EVBox ».
+Ce qu'elle fait : Bornes EVBox (via OCPP ou cloud)
+Accès : Cloud.
+
+Commencer par les fonctions principales, en local quand c’est possible, avec des tests.
+Rédiger aussi de vraies descriptions fr, de et es dans le manifeste (10 à 100 caractères) : celles du lancement sont génériques.
+```
+
+SDK des intégrations externes Gladys (obligatoire) :
+
+- Tout passe par le SDK officiel [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (version du modèle : `^0.16.1`) : ne jamais appeler l'API REST ou la WebSocket de Gladys à la main.
+- Avant de coder, passer le SDK à sa dernière version (`npm install @gladysassistant/integration-sdk@latest`), relancer `npm test` et noter la montée de version dans `CHANGELOG.md`.
+- La référence est le README du SDK (`node_modules/@gladysassistant/integration-sdk/README.md`) et ses types (`index.d.ts`) : les lire avant d'utiliser une fonction, et ne rien utiliser qui n'y figure pas.
+- Catégories, types, unités et fréquences des appareils : uniquement les constantes du SDK (`DEVICE_FEATURE_CATEGORIES`, `DEVICE_FEATURE_TYPES`, `DEVICE_FEATURE_UNITS`, `DEVICE_POLL_FREQUENCIES`), jamais de chaînes recopiées à la main.
+- Identifiants externes : `gladys.externalIds(type, platformId)`.
+- Tests : le faux Gladys du SDK (`createFakeGladys()` de `@gladysassistant/integration-sdk/testing`), sans réseau.
+- Retirer le code d'exemple du modèle qui ne sert pas à cette intégration (appareils de démonstration, `src/weather.js`, scènes et widgets d'exemple), avec ses entrées du manifeste, ses tests et sa documentation.
+
+Image de couverture (obligatoire, ne pas garder celle du modèle) :
+
+- Dessiner `docs/cover.svg` pour cette intégration : 800×534 (`viewBox="0 0 800 534"`), le nom de l'intégration en grand, un pictogramme simple qui évoque ce qu'elle fait, des couleurs proches de celles du produit. Ne pas copier de logo ou d'image d'un site : tout est dessiné dans le SVG.
+- La convertir : `npm install --no-save @resvg/resvg-js`, puis `node .github/scripts/cover.mjs`, qui écrit `cover.png` et vérifie la taille (800×534) et le poids (150 Ko au plus).
+- Commiter `docs/cover.svg` et `cover.png`.
+
+Règles pour ce projet :
+
+- Garder la structure du template : `index.js`, `src/`, `test/`.
+- Mettre à jour `gladys-assistant-integration.json` en même temps que le code : `test/manifest.test.js` vérifie que les deux restent cohérents.
+- Ne pas modifier `version` ni `docker_image` : le workflow Release s'en charge.
+- Tenir à jour `docs/fr.md`, `docs/en.md`, `docs/de.md` et `docs/es.md` (300 caractères minimum chacune) et la section `## [Unreleased]` de `CHANGELOG.md`.
+- Avant chaque push : `npm run format`, `npm run lint` et `npm test`.
+- Travailler sur une branche et ouvrir une pull request ; ne jamais pousser sur la branche principale.

@@ -1,15 +1,6 @@
-# -----------------------------------------------------------------------------
-# Dependabot: update pull requests, checked by the CI like any other.
-#
-#   - npm, weekly: the Gladys SDK first of all (new device categories and
-#     features arrive through it); the development tools share one PR;
-#   - GitHub Actions, monthly.
-#
-# The Docker base image is left out on purpose: `node:24-alpine` is a moving
-# tag, pulled fresh by every release build (latest Node 24 and Alpine patches),
-# and moving to the next Node major is a deliberate change (Dockerfile, CI
-# matrix and `engines` together).
-# -----------------------------------------------------------------------------
+# Weekly update PRs for the npm dependencies (the Gladys SDK first of all) and
+# monthly ones for the GitHub Actions and the Docker base image. Development
+# tools are grouped in one PR.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -24,3 +15,14 @@ updates:
     directory: /
     schedule:
       interval: monthly
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    # Stay on the Node major the image ships with (the current LTS): patch and
+    # minor releases, security fixes included, still come as PRs. A move to the
+    # next major is done by hand.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

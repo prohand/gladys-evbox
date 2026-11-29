@@ -7,46 +7,43 @@
 #   2. ESLint    -> catch real mistakes (undefined vars, dead code, ...);
 #   3. Tests     -> `node --test`, the built-in runner (no extra dependency).
 #
-# They run on Node 22 (the oldest version `engines` accepts) and Node 24 (the
-# one the Docker image ships with, see the Dockerfile). The image is built too
-# (amd64 only, never pushed), so a broken Dockerfile shows up here rather than
-# in a release.
+# Runs on Node 24, the version the Docker image ships with (see the Dockerfile),
+# so the check exercises the exact runtime the integration runs on, and on
+# Node 22, the oldest one `engines` accepts.
 #
-# The store validator (`npx github:GladysAssistant/integration-store .`) is not
-# a gate here: it also checks that the manifest's `docker_image` exists on its
-# registry, which is false until the first release.
+# Pull requests also build the image (amd64, not pushed): a Dockerfile change,
+# such as the pinned AirSend Web Service checksum, would otherwise only fail at
+# release time.
 # -----------------------------------------------------------------------------
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
   pull_request:
 
-# Checks only read the code: no write scope for the token, whatever the
-# repository default is.
+# The jobs only read the repository: the token gets no write access.
 permissions:
   contents: read
 
 jobs:
   quality:
     runs-on: ubuntu-latest
-    name: Lint & test (Node ${{ matrix.node-version }})
+    name: Lint & test (Node ${{ matrix.node }})
     strategy:
       fail-fast: false
       matrix:
-        node-version: [22, 24]
+        node: [22, 24]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          persist-credentials: false # no git push here
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: ${{ matrix.node }}
           cache: npm
 
       - name: Install dependencies
@@ -61,21 +58,39 @@ jobs:
       - name: Run tests
         run: npm test
 
+  store:
+    # The store indexer's own admission checks (manifest schema, version
+    # couplings, cover). Pull requests only, and without the image check: a pull
+    # request that bumps the version comes before build.yml has pushed its image.
+    # The Release workflow runs the full check, image included, once it is out.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    name: Store admission checks
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Validate like the store indexer
+        run: npx --yes github:GladysAssistant/integration-store --skip-image-check .
+
   docker:
+    # Build the image the way build.yml does, without pushing it.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     name: Docker build
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          persist-credentials: false # no git push here
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # Same build as build.yml, without pushing, and for amd64 only: emulating
-      # arm64 is slow, and only the release build needs it.
-      - name: Build (no push)
+      - name: Build (amd64, not pushed)
         uses: docker/build-push-action@v7
         with:
           context: .
