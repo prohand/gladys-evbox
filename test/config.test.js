@@ -3,31 +3,34 @@ import assert from 'node:assert/strict';
 import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
 
 test('normalizeConfig returns the defaults when called with no argument', () => {
-  assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
-});
-
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
+  assert.deepEqual(normalizeConfig(), {
+    max_current: DEFAULT_CONFIG.max_current,
+    meter_interval: DEFAULT_CONFIG.meter_interval,
+    id_tag: DEFAULT_CONFIG.id_tag,
+    charge_point_ids: [],
+  });
 });
 
 test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
+  const config = normalizeConfig({ max_current: '16', meter_interval: '30' });
+  assert.equal(config.max_current, 16);
+  assert.equal(config.meter_interval, 30);
 });
 
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
+test('normalizeConfig keeps the current and the interval within their bounds', () => {
+  assert.equal(normalizeConfig({ max_current: 2 }).max_current, 6);
+  assert.equal(normalizeConfig({ max_current: 500 }).max_current, 80);
+  assert.equal(normalizeConfig({ meter_interval: -5 }).meter_interval, 0);
+  assert.equal(normalizeConfig({ max_current: 'abc' }).max_current, DEFAULT_CONFIG.max_current);
+  assert.equal(normalizeConfig({ max_current: '' }).max_current, DEFAULT_CONFIG.max_current);
 });
 
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('normalizeConfig falls back to the default badge and caps it at 20 characters', () => {
+  assert.equal(normalizeConfig({ id_tag: '  ' }).id_tag, 'gladys');
+  assert.equal(normalizeConfig({ id_tag: 'x'.repeat(30) }).id_tag.length, 20);
+});
+
+test('normalizeConfig splits the allowed charge point identities', () => {
+  const config = normalizeConfig({ charge_point_ids: ' EVB-P1, EVB-P2;EVB-P3  EVB-P4 ,' });
+  assert.deepEqual(config.charge_point_ids, ['EVB-P1', 'EVB-P2', 'EVB-P3', 'EVB-P4']);
 });
