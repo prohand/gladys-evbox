@@ -17,7 +17,7 @@
   "containers": [
     {
       "name": "ocpp",
-      "docker_image": "ghcr.io/prohand/gladys-evbox:1.0.0",
+      "docker_image": "ghcr.io/prohand/gladys-evbox:1.1.0",
       "start": "auto",
       "command": ["node", "src/ocpp/gateway.js"],
       "ports": [

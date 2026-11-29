@@ -10,6 +10,11 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Fixed
+
+- The `ocpp` sub-container now runs the published image of this version: it still pointed to an
+  image that was never published, so the integration could not be installed.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added
