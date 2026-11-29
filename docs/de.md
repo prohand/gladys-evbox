@@ -1,21 +1,79 @@
 # EVBox
 
-EVBox-Integration für Gladys Assistant.
+Steuern Sie Ihre EVBox-Ladestationen (Elvi, Livo, BusinessLine…) **lokal** aus Gladys über das offene Protokoll OCPP 1.6J: Anschlussstatus, Ladeleistung, Strom, Spannung, Energie, Starten/Stoppen einer Ladung und Ladestrombegrenzung.
+
+Inoffizielle Integration, nicht mit EVBox verbunden.
+
+## Funktionsweise
+
+Eine OCPP-Ladestation verbindet sich mit einem „Zentralsystem“ (Backend), das sie über das Netzwerk erreicht. Diese Integration macht Gladys zu diesem Zentralsystem: Sie startet einen kleinen OCPP-Endpunkt (den Sub-Container `ocpp`, der einen Port in Ihrem Netzwerk veröffentlicht), mit dem sich die Ladestation verbindet. Nichts läuft über das Internet.
+
+> **Wichtig:** Eine OCPP-Ladestation spricht immer nur mit **einem** Zentralsystem. Sobald sie auf Gladys zeigt, ist sie nicht mehr mit der EVBox-Cloud oder dem Backend Ihres Energieversorgers oder Arbeitgebers (Abrechnung, App…) verbunden. Tragen Sie die alte Adresse wieder ein, um dies rückgängig zu machen.
+
+## Voraussetzungen
+
+- Eine EVBox-Ladestation mit **OCPP 1.6J** (OCPP über WebSocket/JSON), wie die aktuellen EVBox-Wallboxen.
+- Zugriff auf die OCPP-Einstellungen der Ladestation (Backend-URL), über die EVBox-App oder Ihren Installateur.
+- Ladestation und Gladys im selben lokalen Netzwerk (der Endpunkt nutzt `ws://` ohne Verschlüsselung: nicht im Internet freigeben).
 
 ## Installation
 
-1. Öffnen Sie in Gladys **Integrationen** und dann den Store für externe Integrationen.
-2. Suchen Sie **EVBox** und klicken Sie auf **Installieren**.
-3. Warten Sie, bis der Container gestartet ist: Die Integration erscheint in der Liste.
+1. Öffnen Sie in Gladys **Integrationen** und dann den Store der externen Integrationen.
+2. Suchen Sie **EVBox** und klicken Sie auf **Installieren**. Der Installationsbildschirm zeigt den Sub-Container `ocpp` und den Port, den er veröffentlicht.
+3. Warten Sie, bis die Container gestartet sind: Die Integration erscheint in der Liste.
+
+## Ladestation verbinden
+
+1. Öffnen Sie den Reiter **Konfiguration** der Integration. Der erste Block nennt die genaue Adresse, zum Beispiel `ws://192.168.1.10:41234/EVB-P1234567`: die Adresse von Gladys, der von Gladys gewählte Port des OCPP-Endpunkts und die **Kennung** der Ladestation (meist ihre Seriennummer auf dem Typenschild).
+2. Wenn Sie Gladys über Gladys Plus oder einen Reverse Proxy aufrufen, ersetzen Sie den Hostnamen durch die **lokale IP-Adresse** des Gladys-Rechners: Die Ladestation muss ihn in Ihrem Netzwerk erreichen.
+3. Tragen Sie diese Adresse als OCPP-Backend-URL der Ladestation ein, Protokoll OCPP 1.6J, und starten Sie sie bei Bedarf neu.
+4. Wenige Sekunden später erscheint die Ladestation im Reiter **Erkennung**: Fügen Sie sie hinzu. Eine Ladestation mit zwei Anschlüssen ergibt zwei Geräte (`#1`, `#2`).
 
 ## Konfiguration
 
-Öffnen Sie den Reiter **Konfiguration** der Integration und füllen Sie die angeforderten Felder aus. Jedes Feld wird direkt auf dem Bildschirm erklärt. Speichern Sie: Die Integration verbindet sich und zeigt ihren Status an.
+| Feld                             | Funktion                                                                                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Maximaler Ladestrom              | Höchster Wert der Steuerung „Ladestrombegrenzung“ (6 bis 80 A, Standard 32). Nach Ihrer Installation einstellen. Gilt für danach hinzugefügte Geräte. |
+| Messwertintervall                | Wie oft die Ladestation beim Laden ihre Messwerte sendet (Standard 60 s, 0 behält ihre Einstellung).                                                  |
+| Ausweis zum Starten einer Ladung | idTag, das Gladys beim Starten einer Ladung sendet; es erscheint im Verlauf der Ladestation.                                                          |
+| Zugelassene Ladestationen        | Kennungen, die sich verbinden dürfen, durch Kommas getrennt. Leer: Jede Ladestation im Netzwerk darf sich verbinden.                                  |
 
-## Verwendung
+## Geräte
 
-Die von der Integration gefundenen Geräte erscheinen in Gladys. Sie können sie zu Ihren Dashboards hinzufügen und in Ihren Szenen verwenden.
+Jeder Anschluss ist ein Gerät mit diesen Funktionen:
+
+| Funktion            | Beschreibung                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| Anschlussstatus     | Verfügbar, belegt, reserviert, nicht verfügbar oder gestört.                            |
+| Ladezustand         | Lädt, Fahrzeug verbunden, vom Fahrzeug pausiert, von der Ladestation pausiert, beendet. |
+| Laden               | Ein/Aus: startet (Remote Start) oder stoppt (Remote Stop) eine Ladung.                  |
+| Fahrzeug angesteckt | Ein Fahrzeug ist mit dem Anschluss verbunden.                                           |
+| Ladeleistung        | Momentanleistung in kW.                                                                 |
+| Ladestrom           | Strom der am stärksten belasteten Phase in A.                                           |
+| Spannung            | Spannung in V.                                                                          |
+| Energiezähler       | Energiezähler des Anschlusses in kWh.                                                   |
+| Energie der Sitzung | Energie der laufenden oder letzten Ladung in kWh.                                       |
+| Ladestrombegrenzung | Maximaler Strom für das Fahrzeug in A (OCPP-Ladeprofil).                                |
+| Fehlercode          | OCPP-Fehlercode des Anschlusses (`NoError`, wenn alles in Ordnung ist).                 |
+
+Das Abzeichen des Geräts zeigt `local`, solange die Ladestation verbunden ist, sonst `unreachable`. Werte, die eine Ladestation nicht misst, bleiben leer.
+
+Szenen-Ideen: die Ladung zu Beginn des Nachttarifs starten, den Strom senken, wenn das Haus zu viel verbraucht, eine Nachricht am Ende der Ladung oder bei einer Störung erhalten.
+
+## Aktionen
+
+Im Reiter **Konfiguration**:
+
+- **Ladestation aktualisieren**: bittet die Ladestation, Status und Messwerte erneut zu senden.
+- **Kabel entriegeln**: gibt ein im Anschluss blockiertes Kabel frei (wenn die Ladestation es unterstützt).
+- **Ladestation neu starten**: sanfter Neustart (beendet die Ladung sauber) oder harter Neustart.
+
+## Einschränkungen
+
+- Nur OCPP 1.6J (nicht OCPP 2.0.1), ohne TLS und Passwort: Lassen Sie die Ladestation im lokalen Netzwerk und nutzen Sie die Liste „Zugelassene Ladestationen“.
+- Jeder an der Ladestation vorgezeigte Ausweis wird akzeptiert.
+- Der Ladestand des Fahrzeugs (SoC) wird nicht angezeigt: AC-Ladestationen kennen ihn nicht.
 
 ## Hilfe
 
-Eine Frage oder ein Problem? Fragen Sie im [Forum der Gladys-Community](https://community.gladysassistant.com) oder eröffnen Sie ein Issue im [GitHub-Repository](https://github.com/prohand/gladys-evbox/issues).
+Eine Frage oder ein Problem? Fragen Sie im [Gladys-Community-Forum](https://community.gladysassistant.com) oder eröffnen Sie ein Issue im [GitHub-Repository](https://github.com/prohand/gladys-evbox/issues). Die Logs beider Container (Integration und `ocpp`) finden Sie auf der Seite der Integration in Gladys.

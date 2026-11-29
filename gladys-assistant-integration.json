@@ -3,177 +3,237 @@
   "type": "device",
   "name": "EVBox",
   "description": {
-    "en": "Bornes EVBox (via OCPP ou cloud)",
-    "fr": "Intégration EVBox pour Gladys Assistant.",
-    "de": "EVBox-Integration für Gladys Assistant.",
-    "es": "Integración de EVBox para Gladys Assistant."
+    "en": "EVBox charge points over local OCPP 1.6J: status, power, energy, start/stop and current limit.",
+    "fr": "Bornes EVBox en OCPP 1.6J local : état, puissance, énergie, marche/arrêt et limite de courant.",
+    "de": "EVBox-Ladestationen per lokalem OCPP 1.6J: Status, Leistung, Energie, Start/Stopp, Stromlimit.",
+    "es": "Puntos de carga EVBox por OCPP 1.6J local: estado, potencia, energía, inicio/parada y corriente."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-evbox:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-evbox/main/cover.png",
   "categories": ["vehicles", "energy"],
-  "transports": ["local", "cloud"],
+  "transports": ["local"],
+  "containers": [
+    {
+      "name": "ocpp",
+      "docker_image": "ghcr.io/prohand/gladys-evbox:1.0.0",
+      "start": "auto",
+      "command": ["node", "src/ocpp/gateway.js"],
+      "ports": [
+        {
+          "container_port": 9000,
+          "protocol": "tcp",
+          "name": "ocpp",
+          "label": {
+            "en": "OCPP endpoint",
+            "fr": "Point d'accès OCPP",
+            "de": "OCPP-Endpunkt",
+            "es": "Punto de acceso OCPP"
+          },
+          "browsable": false
+        }
+      ],
+      "memory_mb": 128,
+      "cpu": 0.2
+    }
+  ],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect your EVBox",
+        "fr": "Connecter votre EVBox",
+        "de": "EVBox verbinden",
+        "es": "Conectar su EVBox"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "In the OCPP settings of the charge point (EVBox Connect app or installer tools), set the backend URL to ws://{{gladys_host}}:{{port:ocpp}}/ followed by the charge point identity, e.g. ws://{{gladys_host}}:{{port:ocpp}}/EVB-P1234567. The charge point then shows up in the Discovery tab of the integration.",
+        "fr": "Dans les réglages OCPP de la borne (application EVBox Connect ou outils de l'installateur), indiquez comme URL du serveur ws://{{gladys_host}}:{{port:ocpp}}/ suivi de l'identifiant de la borne, par exemple ws://{{gladys_host}}:{{port:ocpp}}/EVB-P1234567. La borne apparaît ensuite dans l'onglet Découverte de l'intégration.",
+        "de": "Tragen Sie in den OCPP-Einstellungen der Ladestation (EVBox-Connect-App oder Installateur-Werkzeuge) als Backend-URL ws://{{gladys_host}}:{{port:ocpp}}/ gefolgt von der Kennung der Ladestation ein, z. B. ws://{{gladys_host}}:{{port:ocpp}}/EVB-P1234567. Die Ladestation erscheint dann im Reiter Erkennung der Integration.",
+        "es": "En los ajustes OCPP del punto de carga (aplicación EVBox Connect o herramientas del instalador), indique como URL del servidor ws://{{gladys_host}}:{{port:ocpp}}/ seguido del identificador del punto de carga, por ejemplo ws://{{gladys_host}}:{{port:ocpp}}/EVB-P1234567. El punto de carga aparece luego en la pestaña Descubrimiento de la integración."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/prohand/gladys-evbox/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Einrichtungsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
+      "key": "max_current",
       "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "Maximum charging current (A)",
+        "fr": "Courant de charge maximal (A)",
+        "de": "Maximaler Ladestrom (A)",
+        "es": "Corriente de carga máxima (A)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Highest value of the charging current limit, as wired by your installer. Applies to devices added afterwards.",
+        "fr": "Valeur la plus haute de la limite de courant, selon le câblage de votre installateur. S'applique aux appareils ajoutés ensuite.",
+        "de": "Höchster Wert der Ladestrombegrenzung laut Installation. Gilt für danach hinzugefügte Geräte.",
+        "es": "Valor máximo del límite de corriente según la instalación. Se aplica a los dispositivos añadidos después."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "placeholder": { "en": "e.g. 16", "fr": "ex. 16", "de": "z. B. 16", "es": "p. ej. 16" },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": 32,
+      "min": 6,
+      "max": 80
     },
     {
-      "key": "poll_frequency",
+      "key": "meter_interval",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Meter values interval (s)",
+        "fr": "Intervalle des mesures (s)",
+        "de": "Messwertintervall (s)",
+        "es": "Intervalo de medidas (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the charge point sends power and energy while charging. 0 keeps its own setting.",
+        "fr": "Fréquence d'envoi de la puissance et de l'énergie pendant la charge. 0 garde le réglage de la borne.",
+        "de": "Wie oft die Ladestation beim Laden Leistung und Energie sendet. 0 behält ihre Einstellung.",
+        "es": "Frecuencia de envío de potencia y energía durante la carga. 0 conserva el ajuste del punto de carga."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
+      "default": 60,
+      "min": 0,
       "max": 3600
+    },
+    {
+      "key": "id_tag",
+      "type": "string",
+      "label": {
+        "en": "Badge used to start a charge",
+        "fr": "Badge utilisé pour démarrer une charge",
+        "de": "Ausweis zum Starten einer Ladung",
+        "es": "Tarjeta usada para iniciar una carga"
+      },
+      "description": {
+        "en": "idTag sent when Gladys starts a charge (20 characters at most).",
+        "fr": "idTag envoyé quand Gladys démarre une charge (20 caractères au plus).",
+        "de": "idTag, das Gladys beim Starten einer Ladung sendet (höchstens 20 Zeichen).",
+        "es": "idTag enviado cuando Gladys inicia una carga (20 caracteres como máximo)."
+      },
+      "placeholder": { "en": "gladys", "fr": "gladys", "de": "gladys", "es": "gladys" },
+      "required": false,
+      "default": "gladys"
+    },
+    {
+      "key": "charge_point_ids",
+      "type": "string",
+      "label": {
+        "en": "Allowed charge points",
+        "fr": "Bornes autorisées",
+        "de": "Zugelassene Ladestationen",
+        "es": "Puntos de carga permitidos"
+      },
+      "description": {
+        "en": "Identities allowed to connect, separated by commas. Empty: any charge point of your network.",
+        "fr": "Identifiants autorisés à se connecter, séparés par des virgules. Vide : toute borne de votre réseau.",
+        "de": "Kennungen, die sich verbinden dürfen, durch Kommas getrennt. Leer: jede Ladestation im Netzwerk.",
+        "es": "Identificadores autorizados, separados por comas. Vacío: cualquier punto de carga de su red."
+      },
+      "placeholder": {
+        "en": "e.g. EVB-P1234567",
+        "fr": "ex. EVB-P1234567",
+        "de": "z. B. EVB-P1234567",
+        "es": "p. ej. EVB-P1234567"
+      },
+      "required": false
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "refresh_charger",
+      "label": {
+        "en": "Refresh a charge point",
+        "fr": "Rafraîchir une borne",
+        "de": "Ladestation aktualisieren",
+        "es": "Actualizar un punto de carga"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "Connector", "fr": "Prise", "de": "Anschluss", "es": "Conector" },
+          "required": true
+        }
+      ]
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "unlock_connector",
+      "label": {
+        "en": "Unlock the cable",
+        "fr": "Déverrouiller le câble",
+        "de": "Kabel entriegeln",
+        "es": "Desbloquear el cable"
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": { "en": "Connector", "fr": "Prise", "de": "Anschluss", "es": "Conector" },
           "required": true
         }
       ]
-    }
-  ],
-  "scene_triggers": [
+    },
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "reset_charger",
+      "label": {
+        "en": "Restart a charge point",
+        "fr": "Redémarrer une borne",
+        "de": "Ladestation neu starten",
+        "es": "Reiniciar un punto de carga"
       },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": { "en": "Connector", "fr": "Prise", "de": "Anschluss", "es": "Conector" },
+          "required": true
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "type",
+          "type": "select",
+          "label": { "en": "Restart", "fr": "Redémarrage", "de": "Neustart", "es": "Reinicio" },
+          "required": false,
+          "default": "soft",
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "soft",
+              "label": {
+                "en": "Soft (ends the charge cleanly)",
+                "fr": "Doux (termine la charge proprement)",
+                "de": "Sanft (beendet die Ladung sauber)",
+                "es": "Suave (termina la carga limpiamente)"
+              }
+            },
+            {
+              "value": "hard",
+              "label": {
+                "en": "Hard (reboot)",
+                "fr": "Complet (redémarrage)",
+                "de": "Hart (Neustart)",
+                "es": "Completo (reinicio)"
+              }
+            }
           ]
         }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
       ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

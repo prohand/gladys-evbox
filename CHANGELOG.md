@@ -13,5 +13,28 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the EVBox integration, created from the Gladys JavaScript template.
+- Local OCPP 1.6J central system for EVBox charge points: the `ocpp` sub-container publishes the
+  endpoint the charge points connect to (`ws://<gladys>:<port>/<identity>`), the main container
+  answers them (BootNotification, Heartbeat, StatusNotification, MeterValues, Start/StopTransaction,
+  Authorize).
+- One Gladys device per connector: connector status, charging state, vehicle plugged, charging
+  power, current, voltage, energy meter, session energy and error code.
+- Charge control: start/stop a charge (remote start/stop) and set the charging current limit
+  (OCPP charging profiles).
+- Actions to refresh a charge point, unlock its cable and restart it.
+- Configuration: maximum current, meter values interval, badge (idTag) used to start a charge and
+  list of allowed charge point identities.
+- Documentation in English, French, German and Spanish, catalog descriptions in the four languages
+  and a cover image.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked at its latest version (0.16.1, already the one of the
+  template).
+
+### Removed
+
+- Example code of the template: demo devices, weather station (Open-Meteo), example scene trigger,
+  scene action and dashboard widget.
 
 [Unreleased]: https://github.com/prohand/gladys-evbox/commits/main

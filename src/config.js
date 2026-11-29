@@ -7,39 +7,56 @@
 // `gladys.onConfigUpdated()`.
 //
 // This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// rest of the code never has to deal with `undefined` or form strings.
 // -----------------------------------------------------------------------------
 
+// Bounds of the charging current limit, in amperes. IEC 61851 does not let a
+// charge point offer less than 6 A; 32 A is the most a single-phase or
+// three-phase EVBox wallbox delivers, the manifest allows up to 80 A.
+export const MIN_CURRENT = 6;
+export const MAX_CURRENT = 80;
+
 // Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+// `config_schema` of the manifest (test/manifest.test.js checks it).
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  // Highest value offered by the "charging current limit" feature.
+  max_current: 32,
+  // Seconds between two MeterValues the charge point is asked to send while
+  // charging (MeterValueSampleInterval). 0 keeps the charge point's setting.
+  meter_interval: 60,
+  // idTag sent with a remote start: it shows in the charge point history.
+  id_tag: 'gladys',
+  // Comma-separated charge point identities allowed to connect; empty = any.
+  charge_point_ids: '',
 };
+
+function toNumber(value, fallback, min, max) {
+  const number = Number(value);
+  if (value === '' || value === null || value === undefined || !Number.isFinite(number)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, number));
+}
 
 /**
  * Merge the user config with the defaults.
  * @param {Record<string, unknown>} raw config returned by the SDK
+ * @returns {{ max_current: number, meter_interval: number, id_tag: string, charge_point_ids: string[] }}
  */
 export function normalizeConfig(raw = {}) {
+  const idTag = String(raw.id_tag ?? '').trim();
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    max_current: Math.round(
+      toNumber(raw.max_current, DEFAULT_CONFIG.max_current, MIN_CURRENT, MAX_CURRENT),
+    ),
+    meter_interval: Math.round(
+      toNumber(raw.meter_interval, DEFAULT_CONFIG.meter_interval, 0, 3600),
+    ),
+    // OCPP 1.6 idTag: CiString20.
+    id_tag: (idTag || DEFAULT_CONFIG.id_tag).slice(0, 20),
+    charge_point_ids: String(raw.charge_point_ids ?? DEFAULT_CONFIG.charge_point_ids)
+      .split(/[,;\s]+/)
+      .map((id) => id.trim())
+      .filter(Boolean),
   };
 }
