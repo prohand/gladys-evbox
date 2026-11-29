@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
 ### Added
 
 - First version of the EVBox integration, created from the Gladys JavaScript template.
@@ -37,4 +39,5 @@ the notes of the version's GitHub Release.
 - Example code of the template: demo devices, weather station (Open-Meteo), example scene trigger,
   scene action and dashboard widget.
 
-[Unreleased]: https://github.com/prohand/gladys-evbox/commits/main
+[Unreleased]: https://github.com/prohand/gladys-evbox/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/prohand/gladys-evbox/releases/tag/v1.1.0
