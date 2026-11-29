@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+
 ### Fixed
 
 - The `ocpp` sub-container now runs the published image of this version: it still pointed to an
@@ -44,5 +46,6 @@ the notes of the version's GitHub Release.
 - Example code of the template: demo devices, weather station (Open-Meteo), example scene trigger,
   scene action and dashboard widget.
 
-[Unreleased]: https://github.com/prohand/gladys-evbox/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/prohand/gladys-evbox/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/prohand/gladys-evbox/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/prohand/gladys-evbox/releases/tag/v1.1.0
