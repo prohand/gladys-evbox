@@ -5,7 +5,7 @@
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { MIN_CURRENT, normalizeConfig } from './config.js';
+import { clampCurrent, normalizeConfig } from './config.js';
 import { CentralSystem } from './ocpp/centralSystem.js';
 import {
   FEATURES,
@@ -16,11 +16,19 @@ import {
   findConnector,
   storedStates,
 } from './devices/charger.js';
+import { buildConnectionEvents, buildSceneEvent, createSceneActions } from './scenes.js';
+import { LiveValues } from './snapshot.js';
+import {
+  CHARGER_WIDGET,
+  WIDGET_ACTIONS,
+  buildChargerContent,
+  createWidgetRefresher,
+} from './widgets.js';
 
 // Gladys awaits the ack of a command for 5 seconds: the charge point must
 // answer before.
 export const SET_VALUE_TIMEOUT_MS = 4000;
-// Manifest actions declare `timeout_seconds: 30`.
+// Manifest actions and scene actions declare `timeout_seconds: 30`.
 export const ACTION_TIMEOUT_MS = 25000;
 
 const GATEWAY_DOWN_MESSAGE = {
@@ -47,6 +55,8 @@ export function createIntegration(
     getConfig: () => config,
     refreshDelayMs,
   });
+  const live = new LiveValues();
+  const widgetRefresher = createWidgetRefresher(gladys);
 
   // Gladys may be momentarily unreachable: a lost publication is replayed at
   // the next (re)connection, never thrown into the OCPP handlers.
@@ -95,6 +105,12 @@ export function createIntegration(
     return target;
   };
 
+  const publishSceneEvent = (event) => {
+    if (gladys.connected) {
+      safely(`Scene event ${event.key}`, gladys.publishSceneEvent(event.key, event.data));
+    }
+  };
+
   // --- Gateway link ------------------------------------------------------------
   link.on('connect', (id) => central.handleConnect(id));
   link.on('message', (id, data) => central.handleMessage(id, data));
@@ -120,12 +136,25 @@ export function createIntegration(
       );
     }
   });
-  central.on('connection', (id) => {
+  central.on('connection', (id, connected) => {
     if (gladys.connected) {
       safely('Transport publication', publishTransports([id]));
     }
+    buildConnectionEvents(gladys, store, id, connected).forEach(publishSceneEvent);
+    widgetRefresher.request();
+  });
+  central.on('event', (name, id, connectorId, details) => {
+    const event = buildSceneEvent(gladys, name, id, connectorId, details);
+    if (event) {
+      publishSceneEvent(event);
+    }
+    widgetRefresher.request();
   });
   central.on('state', (id, connectorId, partial) => {
+    live.update(id, connectorId, partial);
+    if ('charging' in partial || 'errorCode' in partial) {
+      widgetRefresher.request();
+    }
     const states = buildStates(gladys, id, connectorId, partial);
     if (states.length > 0 && gladys.connected) {
       safely('State publication', gladys.publishChangedStates(states));
@@ -149,10 +178,7 @@ export function createIntegration(
         }
         return;
       case FEATURES.TARGET_CURRENT: {
-        const amps = Math.min(config.max_current, Math.max(MIN_CURRENT, Number(value)));
-        if (!Number.isFinite(amps)) {
-          throw new Error(`Invalid current: ${value}`);
-        }
+        const amps = clampCurrent(value, config);
         await central.setMaxCurrent(chargePointId, connectorId, amps, SET_VALUE_TIMEOUT_MS);
         return;
       }
@@ -191,23 +217,7 @@ export function createIntegration(
   gladys.onAction('unlock_connector', async (fields) => {
     const { chargePointId, connectorId } = resolveDevice(fields.device);
     const status = await central.unlock(chargePointId, connectorId, ACTION_TIMEOUT_MS);
-    if (status === 'Unlocked') {
-      return {
-        en: 'The cable is released.',
-        fr: 'Le câble est déverrouillé.',
-        de: 'Das Kabel ist entriegelt.',
-        es: 'El cable está desbloqueado.',
-      };
-    }
-    if (status === 'NotSupported') {
-      return {
-        en: 'This charge point cannot unlock its cable remotely.',
-        fr: 'Cette borne ne sait pas déverrouiller son câble à distance.',
-        de: 'Diese Ladestation kann ihr Kabel nicht aus der Ferne entriegeln.',
-        es: 'Este punto de carga no puede desbloquear su cable a distancia.',
-      };
-    }
-    throw new Error(`Unlock failed (${status})`);
+    return unlockMessage(status);
   });
 
   gladys.onAction('refresh_charger', async (fields) => {
@@ -224,6 +234,51 @@ export function createIntegration(
     };
   });
 
+  // --- Scene actions -------------------------------------------------------------
+  const sceneActions = createSceneActions({
+    central,
+    store,
+    live,
+    getConfig: () => config,
+    resolveDevice,
+    timeoutMs: ACTION_TIMEOUT_MS,
+  });
+  for (const [key, handler] of Object.entries(sceneActions)) {
+    gladys.onSceneAction(key, handler);
+  }
+
+  // --- Dashboard widget ------------------------------------------------------------
+  const widgetContext = {
+    gladys,
+    store,
+    central,
+    live,
+    resolve: (externalId) => findConnector(gladys, store, externalId),
+  };
+  gladys.onWidgetGet(CHARGER_WIDGET, async ({ settings }) =>
+    buildChargerContent(widgetContext, settings),
+  );
+  gladys.onWidgetAction(CHARGER_WIDGET, async (actionKey, params, { settings }) => {
+    const { chargePointId, connectorId } = resolveDevice(String(settings?.device ?? ''));
+    if (actionKey === WIDGET_ACTIONS.REFRESH) {
+      const { connected } = await sceneActions.refresh_charger({ device: settings.device });
+      if (!connected) {
+        throw new Error(`Charge point "${chargePointId}" is not connected`);
+      }
+      return {
+        en: 'Values requested from the charge point.',
+        fr: 'Valeurs demandées à la borne.',
+        de: 'Werte bei der Ladestation angefordert.',
+        es: 'Valores solicitados al punto de carga.',
+      };
+    }
+    if (actionKey === WIDGET_ACTIONS.UNLOCK) {
+      const status = await central.unlock(chargePointId, connectorId, ACTION_TIMEOUT_MS);
+      return unlockMessage(status);
+    }
+    throw new Error(`Unknown widget action: ${actionKey}`);
+  });
+
   gladys.onConfigUpdated(async (newConfig) => {
     config = normalizeConfig(newConfig);
     // Close the sessions of the charge points no longer allowed.
@@ -234,6 +289,7 @@ export function createIntegration(
       }
     }
     await publishDevices();
+    widgetRefresher.request();
   });
 
   // --- Lifecycle ---------------------------------------------------------------
@@ -244,6 +300,8 @@ export function createIntegration(
       await publishTransports();
       await publishStoredStates();
       await publishConnectionStatus();
+      // Nudges are dropped while disconnected: catch up on every connection.
+      widgetRefresher.request();
       link.start();
     } catch (err) {
       logger.error('Post-connection initialization failed', err);
@@ -251,6 +309,8 @@ export function createIntegration(
         .setConnectionStatus(false, {
           en: 'Initialization failed, check the integration logs.',
           fr: "L'initialisation a échoué, consultez les logs de l'intégration.",
+          de: 'Die Initialisierung ist fehlgeschlagen, prüfen Sie die Logs der Integration.',
+          es: 'La inicialización falló, consulte los registros de la integración.',
         })
         .catch(() => {});
     }
@@ -262,8 +322,30 @@ export function createIntegration(
       return config;
     },
     stop() {
+      widgetRefresher.stop();
       link.stop();
       central.stop();
     },
   };
+}
+
+/** Message of an UnlockConnector answer; throws on a failure. */
+function unlockMessage(status) {
+  if (status === 'Unlocked') {
+    return {
+      en: 'The cable is released.',
+      fr: 'Le câble est déverrouillé.',
+      de: 'Das Kabel ist entriegelt.',
+      es: 'El cable está desbloqueado.',
+    };
+  }
+  if (status === 'NotSupported') {
+    return {
+      en: 'This charge point cannot unlock its cable remotely.',
+      fr: 'Cette borne ne sait pas déverrouiller son câble à distance.',
+      de: 'Diese Ladestation kann ihr Kabel nicht aus der Ferne entriegeln.',
+      es: 'Este punto de carga no puede desbloquear su cable a distancia.',
+    };
+  }
+  throw new Error(`Unlock failed (${status})`);
 }

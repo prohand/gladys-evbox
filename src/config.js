@@ -60,3 +60,15 @@ export function normalizeConfig(raw = {}) {
       .filter(Boolean),
   };
 }
+
+/**
+ * A requested charging current within MIN_CURRENT and the configured maximum.
+ * @throws {Error} When the value is not a number.
+ */
+export function clampCurrent(value, config) {
+  const amps = Math.min(config.max_current, Math.max(MIN_CURRENT, Number(value)));
+  if (value === '' || value === null || value === undefined || !Number.isFinite(amps)) {
+    throw new Error(`Invalid current: ${value}`);
+  }
+  return amps;
+}

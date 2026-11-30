@@ -10,6 +10,23 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- Scene triggers: charging started, charging ended (energy, duration, reason), connector status
+  changed, vehicle plugged in, vehicle unplugged, charge point fault, charge point offline and
+  online. Each one can be limited to one connector, and some to a status or a stop reason.
+- Scene actions: start charging (with an optional current limit), stop charging, set the current
+  limit, read the charge point status, refresh a charge point, unlock the cable and restart a
+  charge point. Their outputs can be used by the following actions and conditions of the scene.
+- Dashboard widget "EVBox charge point": live power, session energy and current limit, power curve
+  of the last 24 hours, connection, connector status, vehicle and error code, with buttons to start
+  or stop the charge, unlock the cable and refresh the values.
+
+### Changed
+
+- German and Spanish texts added to the "Initialization failed" status message.
+- `SECURITY.md` names the integration and links to the Security tab of the repository.
+
 ## [1.4.0] - 2026-11-29
 
 ## [1.3.0] - 2026-11-29
