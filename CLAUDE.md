@@ -39,6 +39,9 @@ src/ocpp/websocket.js             minimal RFC 6455 server (no dependency)
 src/ocpp/link.js                  main container side of the control link (reaches `ocpp:9100`)
 src/ocpp/centralSystem.js         OCPP 1.6J central system (answers the charge points, sends commands)
 src/ocpp/protocol.js              OCPP-J frames, status and meter value mapping (pure functions)
+src/scenes.js                     scene triggers (central system events -> publishSceneEvent) and scene actions
+src/widgets.js                    dashboard widget `charger` (content, button actions, throttled refresh nudges)
+src/snapshot.js                   last known values of each connector (scene action outputs, widget)
 src/store.js                      known charge points, persisted in /data/charge-points.json
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...

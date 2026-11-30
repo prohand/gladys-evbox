@@ -11,6 +11,8 @@
 //   'state'               (id, connectorId, partial) new values of a connector, keys:
 //        connectorStatus, chargingState, plugged, errorCode, charging,
 //        energyKwh, powerKw, currentA, voltageV, sessionKwh, targetCurrent
+//   'event'               (name, id, connectorId, details) something HAPPENED on a
+//        connector, one per transition (see EVENTS): the scene triggers.
 // -----------------------------------------------------------------------------
 
 import { EventEmitter } from 'node:events';
@@ -40,6 +42,19 @@ export const SAMPLED_MEASURANDS = [
 // Ids of the charging profiles the integration installs (one per connector
 // and purpose, so a new limit replaces the previous one).
 const TX_DEFAULT_PROFILE_ID_BASE = 1000;
+// OCPP 1.6 StopTransaction: "reason" absent means Local.
+const DEFAULT_STOP_REASON = 'Local';
+
+// Names of the 'event' emissions. A value (power, status) is a state; these
+// are transitions, emitted once each, never on a repeated report.
+export const EVENTS = {
+  CHARGING_STARTED: 'chargingStarted',
+  CHARGING_STOPPED: 'chargingStopped',
+  STATUS_CHANGED: 'statusChanged',
+  VEHICLE_PLUGGED: 'vehiclePlugged',
+  VEHICLE_UNPLUGGED: 'vehicleUnplugged',
+  FAULT: 'fault',
+};
 const TX_PROFILE_ID_BASE = 2000;
 
 export class OcppError extends Error {
@@ -265,13 +280,19 @@ export class CentralSystem extends EventEmitter {
     }
     const isNew = !this.store.get(id)?.connectors?.[String(connectorId)];
     const connector = this.store.ensureConnector(id, connectorId);
-    connector.status = str(payload.status);
-    if (isNew) {
+    const status = str(payload.status);
+    const errorCode = str(payload.errorCode) || 'NoError';
+    const mapped = mapStatus(status);
+    const events = this.statusTransitions(connector, status, errorCode, mapped, payload);
+    const changed = connector.status !== status || events.length > 0;
+    connector.status = status;
+    if (isNew || changed) {
       this.store.save();
+    }
+    if (isNew) {
       this.emit('chargePointsChanged');
     }
-    const partial = { errorCode: str(payload.errorCode) || 'NoError' };
-    const mapped = mapStatus(payload.status);
+    const partial = { errorCode };
     if (mapped) {
       partial.connectorStatus = mapped.connectorStatus;
       if (mapped.chargingState !== null) {
@@ -282,7 +303,50 @@ export class CentralSystem extends EventEmitter {
       }
     }
     this.emit('state', id, connectorId, partial);
+    for (const [name, details] of events) {
+      this.emit('event', name, id, connectorId, details);
+    }
     return {};
+  }
+
+  /**
+   * Transitions a StatusNotification brings, as [name, details] pairs, and
+   * the connector record updated with what they are computed from. A charge
+   * point repeats its status (boot, TriggerMessage): only a change counts.
+   */
+  statusTransitions(connector, status, errorCode, mapped, payload) {
+    const events = [];
+    const previousStatus = connector.status || null;
+    if (previousStatus && previousStatus !== status) {
+      events.push([EVENTS.STATUS_CHANGED, { status, previousStatus, errorCode }]);
+    }
+    // The cable: only a known change (Faulted or Unavailable say nothing
+    // about it, the last known value is kept across them).
+    if (mapped && mapped.plugged !== null) {
+      if (connector.plugged === false && mapped.plugged) {
+        events.push([EVENTS.VEHICLE_PLUGGED, { status }]);
+      } else if (connector.plugged === true && !mapped.plugged) {
+        events.push([EVENTS.VEHICLE_UNPLUGGED, { sessionKwh: connector.lastSessionKwh ?? null }]);
+      }
+      connector.plugged = mapped.plugged;
+    }
+    // A fault: an error code, or the Faulted status. Fired when it appears
+    // or becomes another one, not while the same fault is repeated.
+    const faulted = status === 'Faulted';
+    const fault = errorCode !== 'NoError' || faulted ? `${errorCode}|${faulted}` : null;
+    if (fault && fault !== connector.fault) {
+      events.push([
+        EVENTS.FAULT,
+        {
+          errorCode,
+          status,
+          info: str(payload.info) || null,
+          vendorErrorCode: str(payload.vendorErrorCode) || null,
+        },
+      ]);
+    }
+    connector.fault = fault;
+    return events;
   }
 
   onMeterValues(id, payload) {
@@ -341,6 +405,10 @@ export class CentralSystem extends EventEmitter {
       energyKwh: round(meterStart / 1000, 3),
       sessionKwh: 0,
     });
+    this.emit('event', EVENTS.CHARGING_STARTED, id, connectorId, {
+      idTag: connector.transaction.idTag || null,
+      meterKwh: round(meterStart / 1000, 3),
+    });
     return { transactionId, idTagInfo: { status: 'Accepted' } };
   }
 
@@ -363,11 +431,23 @@ export class CentralSystem extends EventEmitter {
         round((meterStop - connector.transaction.meterStart) / 1000, 3),
       );
     }
+    const { transaction } = connector;
     delete connector.transaction;
     connector.lastSessionKwh = partial.sessionKwh;
     this.store.save();
     this.logger.info(`Charge stopped on "${id}" connector ${connectorId} (#${transactionId})`);
     this.emit('state', id, connectorId, partial);
+    const startedAt = Date.parse(transaction.startedAt);
+    const stoppedAt = Date.parse(str(payload.timestamp)) || this.now().getTime();
+    this.emit('event', EVENTS.CHARGING_STOPPED, id, connectorId, {
+      reason: str(payload.reason) || DEFAULT_STOP_REASON,
+      idTag: transaction.idTag || null,
+      sessionKwh: partial.sessionKwh ?? null,
+      meterKwh: partial.energyKwh ?? null,
+      durationMinutes: Number.isFinite(startedAt)
+        ? Math.max(0, Math.round((stoppedAt - startedAt) / 60000))
+        : null,
+    });
     return { idTagInfo: { status: 'Accepted' } };
   }
 

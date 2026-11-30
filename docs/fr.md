@@ -68,6 +68,43 @@ Dans l'onglet **Configuration** :
 - **Déverrouiller le câble** : libère le câble bloqué dans la prise (si la borne le permet).
 - **Redémarrer une borne** : redémarrage doux (termine proprement la charge) ou complet.
 
+## Scènes et tableaux de bord
+
+### Déclencheurs de scène
+
+Dans l'éditeur de scènes, les déclencheurs **EVBox** réagissent à ce qui se passe sur une prise. Le champ **Prise** limite un déclencheur à une prise ; laissez-le vide pour toutes les prises. Chaque déclencheur part une fois par changement, jamais quand la borne répète une information.
+
+| Déclencheur             | Quand                                                                 | Filtres       | Variables de la scène                                                           |
+| ----------------------- | --------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------- |
+| Charge démarrée         | Une charge démarre (badge, application ou Gladys).                    | Prise         | borne, prise, badge (idTag), compteur d'énergie (kWh)                           |
+| Charge terminée         | Une charge se termine.                                                | Prise, raison | borne, prise, énergie de la session (kWh), durée (min), raison, badge, compteur |
+| État de la prise changé | La prise change d'état (disponible, en charge, en pause, en défaut…). | Prise, état   | borne, prise, état, état précédent, code d'erreur                               |
+| Véhicule branché        | Un véhicule est branché.                                              | Prise         | borne, prise, état                                                              |
+| Véhicule débranché      | Le véhicule est débranché.                                            | Prise         | borne, prise, énergie de la dernière session (kWh)                              |
+| Défaut de la borne      | La prise signale un code d'erreur ou l'état « en défaut ».            | Prise         | borne, prise, code d'erreur, état, détails, code d'erreur du fabricant          |
+| Borne hors ligne        | La borne perd sa connexion à Gladys (une fois par prise).             | Prise         | borne, prise                                                                    |
+| Borne en ligne          | La borne se reconnecte à Gladys (une fois par prise).                 | Prise         | borne, prise                                                                    |
+
+Les états et les raisons sont ceux d'OCPP 1.6 (`Available`, `Preparing`, `Charging`, `SuspendedEV`, `SuspendedEVSE`, `Finishing`, `Reserved`, `Unavailable`, `Faulted` ; raisons `Local`, `Remote`, `EVDisconnected`, `EnergyLimitReached`…).
+
+### Actions de scène
+
+| Action                      | Champs                                 | Sorties pour la suite de la scène                                                                                   |
+| --------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Démarrer la charge          | Prise, limite de courant (facultative) | charge déjà en cours, limite de courant                                                                             |
+| Arrêter la charge           | Prise                                  | charge en cours, énergie de la session (kWh)                                                                        |
+| Régler la limite de courant | Prise, limite de courant (A)           | limite appliquée (gardée entre 6 A et le courant maximal de la configuration)                                       |
+| Lire l'état de la borne     | Prise                                  | en ligne, état, en charge, véhicule branché, puissance (kW), énergie de la session, compteur, limite, code d'erreur |
+| Rafraîchir une borne        | Prise                                  | en ligne (une borne hors ligne ne fait pas échouer la scène)                                                        |
+| Déverrouiller le câble      | Prise                                  | câble libéré, réponse OCPP                                                                                          |
+| Redémarrer une borne        | Prise, redémarrage (doux ou complet)   | type de redémarrage                                                                                                 |
+
+« Lire l'état de la borne » donne les dernières valeurs envoyées par la borne : faites-la suivre d'une condition sur ses sorties, par exemple ne démarrer la charge que si le véhicule est branché.
+
+### Widget du tableau de bord
+
+Le widget **Borne EVBox** montre une prise (choisie dans ses réglages) : puissance de charge, énergie de la session et limite de courant en direct, la courbe de puissance des dernières 24 heures, la connexion, l'état de la prise, le véhicule et le code d'erreur s'il y en a un. Tant que la borne est connectée, des boutons démarrent ou arrêtent la charge, déverrouillent le câble (après confirmation) et rafraîchissent les valeurs.
+
 ## Limites
 
 - OCPP 1.6J uniquement (pas OCPP 2.0.1), sans TLS ni mot de passe : gardez la borne sur votre réseau local et utilisez la liste « Bornes autorisées ».

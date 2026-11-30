@@ -13,6 +13,8 @@ import { createIntegration } from '../src/integration.js';
 import { ChargePointStore } from '../src/store.js';
 import { OCPP_PORT } from '../src/ocpp/gateway.js';
 import { GATEWAY_CONTROL_PORT, GATEWAY_HOST } from '../src/ocpp/link.js';
+import { SCENE_TRIGGERS, createSceneActions } from '../src/scenes.js';
+import { CHARGER_WIDGET } from '../src/widgets.js';
 import { createStubLink } from './helpers.js';
 
 const manifest = JSON.parse(
@@ -23,10 +25,21 @@ const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url
 // Every list of form fields the manifest can declare (same field grammar).
 const allFields = [
   ...(manifest.config_schema ?? []),
-  ...(manifest.actions ?? []).flatMap((item) => item.fields ?? []),
+  ...[
+    ...(manifest.actions ?? []),
+    ...(manifest.scene_triggers ?? []),
+    ...(manifest.scene_actions ?? []),
+  ].flatMap((item) => item.fields ?? []),
+  ...(manifest.widgets ?? []).flatMap((widget) => widget.settings ?? []),
 ];
 
+const LANGUAGES = ['en', 'fr', 'de', 'es'];
 const CATEGORIES_MIN_GLADYS_VERSION = [4, 86, 0];
+// Manifest fields older Gladys releases reject as unknown.
+const CAPABILITY_FIELDS = ['scene_triggers', 'scene_actions', 'widgets'];
+const CAPABILITY_MIN_GLADYS_VERSION = [5, 1, 0];
+
+const keysOf = (list) => (list ?? []).map((entry) => entry.key);
 
 // Minimum version of the manifest `gladys_version` range, e.g. [5, 1, 0].
 function minGladysVersion() {
@@ -54,6 +67,59 @@ test('every manifest action has a registered handler', async () => {
     assert.equal(ack.success, false);
     assert.doesNotMatch(String(ack.error), /not implemented/i, `"${action.key}" has no handler`);
   }
+});
+
+test('scene triggers, scene actions and widgets are declared, on Gladys >= 5.1.0', () => {
+  for (const field of CAPABILITY_FIELDS) {
+    assert.ok(manifest[field]?.length > 0, `${field} must not be empty`);
+  }
+  assert.ok(
+    isAtLeast(minGladysVersion(), CAPABILITY_MIN_GLADYS_VERSION),
+    `scene_triggers, scene_actions and widgets require gladys_version >= 5.1.0`,
+  );
+});
+
+test('every scene trigger the code fires is declared in scene_triggers, and vice versa', () => {
+  // An undeclared key is a 404 on publishSceneEvent; a declared key nobody
+  // fires is a dead card in the scene editor.
+  const fired = Object.values(SCENE_TRIGGERS).sort();
+  assert.deepEqual(keysOf(manifest.scene_triggers).sort(), fired);
+  for (const trigger of manifest.scene_triggers) {
+    assert.ok(trigger.fields.length > 0, `${trigger.key}: fields filter the trigger`);
+    assert.ok(trigger.variables.length > 0, `${trigger.key}: variables feed the scene`);
+    // `device` filters, it is never a required field of a trigger card.
+    assert.equal(trigger.fields[0].key, 'device');
+    assert.notEqual(trigger.fields[0].required, true);
+  }
+});
+
+test('every scene_actions key has a handler, and vice versa', async () => {
+  const handlers = Object.keys(createSceneActions({})).sort();
+  assert.deepEqual(keysOf(manifest.scene_actions).sort(), handlers);
+  const gladys = createFakeGladys();
+  createIntegration(gladys, { link: createStubLink(), store: new ChargePointStore(null) });
+  for (const action of manifest.scene_actions) {
+    assert.ok(action.outputs.length > 0, `${action.key}: outputs feed the scene`);
+    assert.ok(action.timeout_seconds >= 5 && action.timeout_seconds <= 120);
+    const ack = await gladys.fake.sceneAction(action.key, { device: 'unknown' });
+    assert.doesNotMatch(String(ack.error), /not implemented/i, `"${action.key}" has no handler`);
+  }
+});
+
+test('every widgets key has an onWidgetGet handler, and vice versa', async () => {
+  assert.deepEqual(keysOf(manifest.widgets), [CHARGER_WIDGET]);
+  const gladys = createFakeGladys();
+  createIntegration(gladys, { link: createStubLink(), store: new ChargePointStore(null) });
+  const ack = await gladys.fake.widgetGet(CHARGER_WIDGET, { settings: {} });
+  assert.equal(ack.success, true, ack.error);
+  assert.ok(Array.isArray(ack.data.content.components));
+});
+
+test('transports: local only (OCPP on the home network), no country restriction', () => {
+  // The charge point talks to Gladys on the LAN: no cloud, hence no
+  // GLADYS_PREFER_LOCAL choice to read; EVBox charge points sell worldwide.
+  assert.deepEqual(manifest.transports, ['local']);
+  assert.equal(manifest.countries, undefined);
 });
 
 test('declaring catalog categories requires Gladys >= 4.86.0', () => {
@@ -147,15 +213,28 @@ test('the catalog description holds 10 to 100 characters in en, fr, de and es', 
   }
 });
 
-test('every user-facing text is a multi-language object with en and fr', () => {
+test('every user-facing text is a multi-language object in en, fr, de and es', () => {
+  const declarations = [
+    ...manifest.actions,
+    ...manifest.scene_triggers,
+    ...manifest.scene_actions,
+    ...manifest.widgets,
+  ];
   const texts = [
+    manifest.description,
     ...allFields.flatMap((f) => [f.label, f.description, f.placeholder]),
-    ...manifest.actions.map((a) => a.label),
+    ...declarations.flatMap((d) => [d.label, d.description]),
+    ...manifest.scene_triggers.flatMap((t) => t.variables.map((v) => v.label)),
+    ...manifest.scene_actions.flatMap((a) => a.outputs.map((o) => o.label)),
     ...allFields.flatMap((f) => (f.options ?? []).map((o) => o.label)),
     ...manifest.containers.flatMap((c) => c.ports.map((p) => p.label)),
+    ...manifest.config_schema.flatMap((f) => (f.links ?? []).map((l) => l.label)),
   ].filter((text) => text !== undefined);
+  assert.ok(texts.length > 100);
   for (const text of texts) {
     assert.equal(typeof text, 'object', `plain string: ${JSON.stringify(text)}`);
-    assert.ok(text.en && text.fr, `missing en/fr: ${JSON.stringify(text)}`);
+    for (const lang of LANGUAGES) {
+      assert.ok(text[lang], `missing ${lang}: ${JSON.stringify(text)}`);
+    }
   }
 });

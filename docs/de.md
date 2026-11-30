@@ -68,6 +68,43 @@ Im Reiter **Konfiguration**:
 - **Kabel entriegeln**: gibt ein im Anschluss blockiertes Kabel frei (wenn die Ladestation es unterstützt).
 - **Ladestation neu starten**: sanfter Neustart (beendet die Ladung sauber) oder harter Neustart.
 
+## Szenen und Dashboards
+
+### Szenenauslöser
+
+Im Szeneneditor reagieren die **EVBox**-Auslöser auf das, was an einem Anschluss passiert. Das Feld **Anschluss** beschränkt einen Auslöser auf einen Anschluss; leer lassen für alle Anschlüsse. Jeder Auslöser feuert einmal pro Änderung, nie bei einer wiederholten Meldung der Ladestation.
+
+| Auslöser                 | Wann                                                                      | Filter            | Szenenvariablen                                                                        |
+| ------------------------ | ------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------- |
+| Ladevorgang gestartet    | Ein Ladevorgang beginnt (Ausweis, App oder Gladys).                       | Anschluss         | Ladestation, Anschluss, Ausweis (idTag), Energiezähler (kWh)                           |
+| Ladevorgang beendet      | Ein Ladevorgang endet.                                                    | Anschluss, Grund  | Ladestation, Anschluss, Energie der Sitzung (kWh), Dauer (min), Grund, Ausweis, Zähler |
+| Anschlussstatus geändert | Der Anschluss ändert seinen Status (verfügbar, lädt, pausiert, Störung…). | Anschluss, Status | Ladestation, Anschluss, Status, vorheriger Status, Fehlercode                          |
+| Fahrzeug angesteckt      | Ein Fahrzeug wird angesteckt.                                             | Anschluss         | Ladestation, Anschluss, Status                                                         |
+| Fahrzeug abgesteckt      | Das Fahrzeug wird abgesteckt.                                             | Anschluss         | Ladestation, Anschluss, Energie der letzten Sitzung (kWh)                              |
+| Störung der Ladestation  | Der Anschluss meldet einen Fehlercode oder den Status „Störung“.          | Anschluss         | Ladestation, Anschluss, Fehlercode, Status, Details, Herstellerfehlercode              |
+| Ladestation offline      | Die Ladestation verliert die Verbindung zu Gladys (einmal pro Anschluss). | Anschluss         | Ladestation, Anschluss                                                                 |
+| Ladestation online       | Die Ladestation verbindet sich wieder mit Gladys (einmal pro Anschluss).  | Anschluss         | Ladestation, Anschluss                                                                 |
+
+Status und Gründe sind die von OCPP 1.6 (`Available`, `Preparing`, `Charging`, `SuspendedEV`, `SuspendedEVSE`, `Finishing`, `Reserved`, `Unavailable`, `Faulted`; Gründe `Local`, `Remote`, `EVDisconnected`, `EnergyLimitReached`…).
+
+### Szenenaktionen
+
+| Aktion                       | Felder                                | Ausgaben für den Rest der Szene                                                                          |
+| ---------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Laden starten                | Anschluss, Stromlimit (optional)      | lud bereits, Stromlimit                                                                                  |
+| Laden stoppen                | Anschluss                             | lud gerade, Energie der Sitzung (kWh)                                                                    |
+| Stromlimit einstellen        | Anschluss, Stromlimit (A)             | angewendetes Limit (zwischen 6 A und dem maximalen Strom der Konfiguration)                              |
+| Status der Ladestation lesen | Anschluss                             | online, Status, lädt, Fahrzeug angesteckt, Leistung (kW), Energie der Sitzung, Zähler, Limit, Fehlercode |
+| Ladestation aktualisieren    | Anschluss                             | online (eine Ladestation offline lässt die Szene nicht scheitern)                                        |
+| Kabel entriegeln             | Anschluss                             | Kabel freigegeben, OCPP-Antwort                                                                          |
+| Ladestation neu starten      | Anschluss, Neustart (sanft oder hart) | Art des Neustarts                                                                                        |
+
+„Status der Ladestation lesen“ liefert die letzten Werte der Ladestation: Setzen Sie danach eine Bedingung auf ihre Ausgaben, z. B. das Laden nur starten, wenn das Fahrzeug angesteckt ist.
+
+### Dashboard-Widget
+
+Das Widget **EVBox-Ladestation** zeigt einen Anschluss (in seinen Einstellungen gewählt): Ladeleistung, Sitzungsenergie und Stromlimit live, die Leistungskurve der letzten 24 Stunden, die Verbindung, den Anschlussstatus, das Fahrzeug und gegebenenfalls den Fehlercode. Solange die Ladestation verbunden ist, starten oder stoppen Tasten das Laden, entriegeln das Kabel (nach Bestätigung) und aktualisieren die Werte.
+
 ## Einschränkungen
 
 - Nur OCPP 1.6J (nicht OCPP 2.0.1), ohne TLS und Passwort: Lassen Sie die Ladestation im lokalen Netzwerk und nutzen Sie die Liste „Zugelassene Ladestationen“.

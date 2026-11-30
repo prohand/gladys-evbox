@@ -265,5 +265,1349 @@
         }
       ]
     }
+  ],
+  "scene_triggers": [
+    {
+      "key": "charging_started",
+      "label": {
+        "en": "Charging started",
+        "fr": "Charge démarrée",
+        "de": "Ladevorgang gestartet",
+        "es": "Carga iniciada"
+      },
+      "description": {
+        "en": "A charge session started on a connector (from the badge, the app or Gladys).",
+        "fr": "Une session de charge a démarré sur une prise (badge, application ou Gladys).",
+        "de": "Ein Ladevorgang hat an einem Anschluss begonnen (Ausweis, App oder Gladys).",
+        "es": "Una sesión de carga empezó en un conector (tarjeta, aplicación o Gladys)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        },
+        {
+          "key": "id_tag",
+          "type": "string",
+          "label": {
+            "en": "Badge (idTag)",
+            "fr": "Badge (idTag)",
+            "de": "Ausweis (idTag)",
+            "es": "Tarjeta (idTag)"
+          }
+        },
+        {
+          "key": "meter_kwh",
+          "type": "number",
+          "label": {
+            "en": "Energy meter (kWh)",
+            "fr": "Compteur d'énergie (kWh)",
+            "de": "Energiezähler (kWh)",
+            "es": "Contador de energía (kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "charging_stopped",
+      "label": {
+        "en": "Charging ended",
+        "fr": "Charge terminée",
+        "de": "Ladevorgang beendet",
+        "es": "Carga terminada"
+      },
+      "description": {
+        "en": "A charge session ended, with its energy and duration.",
+        "fr": "Une session de charge s'est terminée, avec son énergie et sa durée.",
+        "de": "Ein Ladevorgang ist beendet, mit Energie und Dauer.",
+        "es": "Una sesión de carga terminó, con su energía y su duración."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        },
+        {
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          },
+          "description": {
+            "en": "Leave empty for any reason.",
+            "fr": "Laisser vide pour toute raison.",
+            "de": "Leer lassen für jeden Grund.",
+            "es": "Dejar vacío para cualquier motivo."
+          },
+          "options": [
+            {
+              "value": "Local",
+              "label": {
+                "en": "Stopped at the charge point",
+                "fr": "Arrêt sur la borne",
+                "de": "An der Ladestation gestoppt",
+                "es": "Detenida en el punto de carga"
+              }
+            },
+            {
+              "value": "Remote",
+              "label": {
+                "en": "Stopped remotely",
+                "fr": "Arrêt à distance",
+                "de": "Aus der Ferne gestoppt",
+                "es": "Detenida a distancia"
+              }
+            },
+            {
+              "value": "EVDisconnected",
+              "label": {
+                "en": "Vehicle unplugged",
+                "fr": "Véhicule débranché",
+                "de": "Fahrzeug abgesteckt",
+                "es": "Vehículo desconectado"
+              }
+            },
+            {
+              "value": "EnergyLimitReached",
+              "label": {
+                "en": "Energy limit reached",
+                "fr": "Limite d'énergie atteinte",
+                "de": "Energielimit erreicht",
+                "es": "Límite de energía alcanzado"
+              }
+            },
+            {
+              "value": "DeAuthorized",
+              "label": {
+                "en": "Badge refused",
+                "fr": "Badge refusé",
+                "de": "Ausweis abgelehnt",
+                "es": "Tarjeta rechazada"
+              }
+            },
+            {
+              "value": "PowerLoss",
+              "label": {
+                "en": "Power loss",
+                "fr": "Coupure de courant",
+                "de": "Stromausfall",
+                "es": "Corte de corriente"
+              }
+            },
+            {
+              "value": "EmergencyStop",
+              "label": {
+                "en": "Emergency stop",
+                "fr": "Arrêt d'urgence",
+                "de": "Not-Aus",
+                "es": "Parada de emergencia"
+              }
+            },
+            {
+              "value": "Reboot",
+              "label": {
+                "en": "Restart",
+                "fr": "Redémarrage",
+                "de": "Neustart",
+                "es": "Reinicio"
+              }
+            },
+            {
+              "value": "SoftReset",
+              "label": {
+                "en": "Soft restart",
+                "fr": "Redémarrage doux",
+                "de": "Sanfter Neustart",
+                "es": "Reinicio suave"
+              }
+            },
+            {
+              "value": "HardReset",
+              "label": {
+                "en": "Hard restart",
+                "fr": "Redémarrage complet",
+                "de": "Harter Neustart",
+                "es": "Reinicio completo"
+              }
+            },
+            {
+              "value": "UnlockCommand",
+              "label": {
+                "en": "Cable unlocked",
+                "fr": "Câble déverrouillé",
+                "de": "Kabel entriegelt",
+                "es": "Cable desbloqueado"
+              }
+            },
+            {
+              "value": "Other",
+              "label": {
+                "en": "Other",
+                "fr": "Autre",
+                "de": "Andere",
+                "es": "Otra"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        },
+        {
+          "key": "session_kwh",
+          "type": "number",
+          "label": {
+            "en": "Session energy (kWh)",
+            "fr": "Énergie de la session (kWh)",
+            "de": "Energie der Sitzung (kWh)",
+            "es": "Energía de la sesión (kWh)"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (min)",
+            "fr": "Durée (min)",
+            "de": "Dauer (min)",
+            "es": "Duración (min)"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason (OCPP)",
+            "fr": "Raison (OCPP)",
+            "de": "Grund (OCPP)",
+            "es": "Motivo (OCPP)"
+          }
+        },
+        {
+          "key": "id_tag",
+          "type": "string",
+          "label": {
+            "en": "Badge (idTag)",
+            "fr": "Badge (idTag)",
+            "de": "Ausweis (idTag)",
+            "es": "Tarjeta (idTag)"
+          }
+        },
+        {
+          "key": "meter_kwh",
+          "type": "number",
+          "label": {
+            "en": "Energy meter (kWh)",
+            "fr": "Compteur d'énergie (kWh)",
+            "de": "Energiezähler (kWh)",
+            "es": "Contador de energía (kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "connector_status_changed",
+      "label": {
+        "en": "Connector status changed",
+        "fr": "État de la prise changé",
+        "de": "Anschlussstatus geändert",
+        "es": "Estado del conector cambiado"
+      },
+      "description": {
+        "en": "The connector changed status (available, charging, paused, faulted...).",
+        "fr": "La prise a changé d'état (disponible, en charge, en pause, en défaut...).",
+        "de": "Der Anschluss hat seinen Status geändert (verfügbar, lädt, pausiert, Störung...).",
+        "es": "El conector cambió de estado (disponible, cargando, en pausa, avería...)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        },
+        {
+          "key": "status",
+          "type": "multi_select",
+          "label": {
+            "en": "New status",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          },
+          "description": {
+            "en": "Leave empty for any status.",
+            "fr": "Laisser vide pour tout état.",
+            "de": "Leer lassen für jeden Status.",
+            "es": "Dejar vacío para cualquier estado."
+          },
+          "options": [
+            {
+              "value": "Available",
+              "label": {
+                "en": "Available",
+                "fr": "Disponible",
+                "de": "Verfügbar",
+                "es": "Disponible"
+              }
+            },
+            {
+              "value": "Preparing",
+              "label": {
+                "en": "Preparing (vehicle plugged)",
+                "fr": "En préparation (véhicule branché)",
+                "de": "Vorbereitung (Fahrzeug angesteckt)",
+                "es": "Preparando (vehículo conectado)"
+              }
+            },
+            {
+              "value": "Charging",
+              "label": {
+                "en": "Charging",
+                "fr": "En charge",
+                "de": "Lädt",
+                "es": "Cargando"
+              }
+            },
+            {
+              "value": "SuspendedEV",
+              "label": {
+                "en": "Paused by the vehicle",
+                "fr": "En pause (véhicule)",
+                "de": "Pausiert (Fahrzeug)",
+                "es": "En pausa (vehículo)"
+              }
+            },
+            {
+              "value": "SuspendedEVSE",
+              "label": {
+                "en": "Paused by the charge point",
+                "fr": "En pause (borne)",
+                "de": "Pausiert (Ladestation)",
+                "es": "En pausa (punto de carga)"
+              }
+            },
+            {
+              "value": "Finishing",
+              "label": {
+                "en": "Finishing",
+                "fr": "Fin de charge",
+                "de": "Ladeende",
+                "es": "Finalizando"
+              }
+            },
+            {
+              "value": "Reserved",
+              "label": {
+                "en": "Reserved",
+                "fr": "Réservée",
+                "de": "Reserviert",
+                "es": "Reservado"
+              }
+            },
+            {
+              "value": "Unavailable",
+              "label": {
+                "en": "Unavailable",
+                "fr": "Indisponible",
+                "de": "Nicht verfügbar",
+                "es": "No disponible"
+              }
+            },
+            {
+              "value": "Faulted",
+              "label": {
+                "en": "Faulted",
+                "fr": "En défaut",
+                "de": "Störung",
+                "es": "Avería"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Connector status (OCPP)",
+            "fr": "État de la prise (OCPP)",
+            "de": "Anschlussstatus (OCPP)",
+            "es": "Estado del conector (OCPP)"
+          }
+        },
+        {
+          "key": "previous_status",
+          "type": "string",
+          "label": {
+            "en": "Previous status (OCPP)",
+            "fr": "État précédent (OCPP)",
+            "de": "Vorheriger Status (OCPP)",
+            "es": "Estado anterior (OCPP)"
+          }
+        },
+        {
+          "key": "error_code",
+          "type": "string",
+          "label": {
+            "en": "Error code (OCPP)",
+            "fr": "Code d'erreur (OCPP)",
+            "de": "Fehlercode (OCPP)",
+            "es": "Código de error (OCPP)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "vehicle_plugged",
+      "label": {
+        "en": "Vehicle plugged in",
+        "fr": "Véhicule branché",
+        "de": "Fahrzeug angesteckt",
+        "es": "Vehículo conectado"
+      },
+      "description": {
+        "en": "A vehicle was plugged into a connector.",
+        "fr": "Un véhicule a été branché sur une prise.",
+        "de": "Ein Fahrzeug wurde an einem Anschluss angesteckt.",
+        "es": "Se conectó un vehículo a un conector."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Connector status (OCPP)",
+            "fr": "État de la prise (OCPP)",
+            "de": "Anschlussstatus (OCPP)",
+            "es": "Estado del conector (OCPP)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "vehicle_unplugged",
+      "label": {
+        "en": "Vehicle unplugged",
+        "fr": "Véhicule débranché",
+        "de": "Fahrzeug abgesteckt",
+        "es": "Vehículo desconectado"
+      },
+      "description": {
+        "en": "The vehicle was unplugged from a connector.",
+        "fr": "Le véhicule a été débranché d'une prise.",
+        "de": "Das Fahrzeug wurde von einem Anschluss abgesteckt.",
+        "es": "El vehículo se desconectó de un conector."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        },
+        {
+          "key": "session_kwh",
+          "type": "number",
+          "label": {
+            "en": "Last session energy (kWh)",
+            "fr": "Énergie de la dernière session (kWh)",
+            "de": "Energie der letzten Sitzung (kWh)",
+            "es": "Energía de la última sesión (kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "charger_fault",
+      "label": {
+        "en": "Charge point fault",
+        "fr": "Défaut de la borne",
+        "de": "Störung der Ladestation",
+        "es": "Avería del punto de carga"
+      },
+      "description": {
+        "en": "The connector reports an error or a fault.",
+        "fr": "La prise signale une erreur ou un défaut.",
+        "de": "Der Anschluss meldet einen Fehler oder eine Störung.",
+        "es": "El conector indica un error o una avería."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        },
+        {
+          "key": "error_code",
+          "type": "string",
+          "label": {
+            "en": "Error code (OCPP)",
+            "fr": "Code d'erreur (OCPP)",
+            "de": "Fehlercode (OCPP)",
+            "es": "Código de error (OCPP)"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Connector status (OCPP)",
+            "fr": "État de la prise (OCPP)",
+            "de": "Anschlussstatus (OCPP)",
+            "es": "Estado del conector (OCPP)"
+          }
+        },
+        {
+          "key": "info",
+          "type": "string",
+          "label": {
+            "en": "Details",
+            "fr": "Détails",
+            "de": "Details",
+            "es": "Detalles"
+          }
+        },
+        {
+          "key": "vendor_error_code",
+          "type": "string",
+          "label": {
+            "en": "Vendor error code",
+            "fr": "Code d'erreur du fabricant",
+            "de": "Herstellerfehlercode",
+            "es": "Código de error del fabricante"
+          }
+        }
+      ]
+    },
+    {
+      "key": "charge_point_offline",
+      "label": {
+        "en": "Charge point offline",
+        "fr": "Borne hors ligne",
+        "de": "Ladestation offline",
+        "es": "Punto de carga desconectado"
+      },
+      "description": {
+        "en": "The charge point lost its connection to Gladys (once per connector).",
+        "fr": "La borne a perdu sa connexion à Gladys (une fois par prise).",
+        "de": "Die Ladestation hat die Verbindung zu Gladys verloren (einmal pro Anschluss).",
+        "es": "El punto de carga perdió su conexión con Gladys (una vez por conector)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        }
+      ]
+    },
+    {
+      "key": "charge_point_online",
+      "label": {
+        "en": "Charge point online",
+        "fr": "Borne en ligne",
+        "de": "Ladestation online",
+        "es": "Punto de carga conectado"
+      },
+      "description": {
+        "en": "The charge point connected to Gladys again (once per connector).",
+        "fr": "La borne s'est reconnectée à Gladys (une fois par prise).",
+        "de": "Die Ladestation hat sich wieder mit Gladys verbunden (einmal pro Anschluss).",
+        "es": "El punto de carga se volvió a conectar a Gladys (una vez por conector)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "description": {
+            "en": "Leave empty for every connector.",
+            "fr": "Laisser vide pour toutes les prises.",
+            "de": "Leer lassen für alle Anschlüsse.",
+            "es": "Dejar vacío para todos los conectores."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "charge_point",
+          "type": "string",
+          "label": {
+            "en": "Charge point identity",
+            "fr": "Identifiant de la borne",
+            "de": "Kennung der Ladestation",
+            "es": "Identificador del punto de carga"
+          }
+        },
+        {
+          "key": "connector",
+          "type": "number",
+          "label": {
+            "en": "Connector number",
+            "fr": "Numéro de prise",
+            "de": "Anschlussnummer",
+            "es": "Número de conector"
+          }
+        }
+      ]
+    }
+  ],
+  "scene_actions": [
+    {
+      "key": "start_charging",
+      "label": {
+        "en": "Start charging",
+        "fr": "Démarrer la charge",
+        "de": "Laden starten",
+        "es": "Iniciar la carga"
+      },
+      "description": {
+        "en": "Start a charge on a connector, optionally with a current limit.",
+        "fr": "Démarre une charge sur une prise, avec une limite de courant si besoin.",
+        "de": "Startet einen Ladevorgang, auf Wunsch mit einem Stromlimit.",
+        "es": "Inicia una carga en un conector, con un límite de corriente si hace falta."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        },
+        {
+          "key": "current",
+          "type": "number",
+          "label": {
+            "en": "Current limit (A)",
+            "fr": "Limite de courant (A)",
+            "de": "Stromlimit (A)",
+            "es": "Límite de corriente (A)"
+          },
+          "description": {
+            "en": "Kept between 6 A and the maximum current of the configuration.",
+            "fr": "Gardée entre 6 A et le courant maximal de la configuration.",
+            "de": "Zwischen 6 A und dem maximalen Strom der Konfiguration gehalten.",
+            "es": "Se mantiene entre 6 A y la corriente máxima de la configuración."
+          },
+          "required": false,
+          "min": 6,
+          "max": 80
+        }
+      ],
+      "outputs": [
+        {
+          "key": "already_charging",
+          "type": "boolean",
+          "label": {
+            "en": "Was already charging",
+            "fr": "Charge déjà en cours",
+            "de": "Lud bereits",
+            "es": "Ya estaba cargando"
+          }
+        },
+        {
+          "key": "current_limit",
+          "type": "number",
+          "label": {
+            "en": "Current limit (A)",
+            "fr": "Limite de courant (A)",
+            "de": "Stromlimit (A)",
+            "es": "Límite de corriente (A)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "stop_charging",
+      "label": {
+        "en": "Stop charging",
+        "fr": "Arrêter la charge",
+        "de": "Laden stoppen",
+        "es": "Detener la carga"
+      },
+      "description": {
+        "en": "Stop the charge in progress on a connector.",
+        "fr": "Arrête la charge en cours sur une prise.",
+        "de": "Stoppt den laufenden Ladevorgang eines Anschlusses.",
+        "es": "Detiene la carga en curso en un conector."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "was_charging",
+          "type": "boolean",
+          "label": {
+            "en": "Was charging",
+            "fr": "Charge en cours",
+            "de": "Lud gerade",
+            "es": "Estaba cargando"
+          }
+        },
+        {
+          "key": "session_kwh",
+          "type": "number",
+          "label": {
+            "en": "Session energy (kWh)",
+            "fr": "Énergie de la session (kWh)",
+            "de": "Energie der Sitzung (kWh)",
+            "es": "Energía de la sesión (kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_current_limit",
+      "label": {
+        "en": "Set the current limit",
+        "fr": "Régler la limite de courant",
+        "de": "Stromlimit einstellen",
+        "es": "Ajustar el límite de corriente"
+      },
+      "description": {
+        "en": "Limit the charging current of a connector (load shedding, solar surplus...).",
+        "fr": "Limite le courant de charge d'une prise (délestage, surplus solaire...).",
+        "de": "Begrenzt den Ladestrom eines Anschlusses (Lastabwurf, Solarüberschuss...).",
+        "es": "Limita la corriente de carga de un conector (deslastre, excedente solar...)."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        },
+        {
+          "key": "current",
+          "type": "number",
+          "label": {
+            "en": "Current limit (A)",
+            "fr": "Limite de courant (A)",
+            "de": "Stromlimit (A)",
+            "es": "Límite de corriente (A)"
+          },
+          "description": {
+            "en": "Kept between 6 A and the maximum current of the configuration.",
+            "fr": "Gardée entre 6 A et le courant maximal de la configuration.",
+            "de": "Zwischen 6 A und dem maximalen Strom der Konfiguration gehalten.",
+            "es": "Se mantiene entre 6 A y la corriente máxima de la configuración."
+          },
+          "required": true,
+          "min": 6,
+          "max": 80
+        }
+      ],
+      "outputs": [
+        {
+          "key": "current_limit",
+          "type": "number",
+          "label": {
+            "en": "Current limit (A)",
+            "fr": "Limite de courant (A)",
+            "de": "Stromlimit (A)",
+            "es": "Límite de corriente (A)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_charger_status",
+      "label": {
+        "en": "Read the charge point status",
+        "fr": "Lire l'état de la borne",
+        "de": "Status der Ladestation lesen",
+        "es": "Leer el estado del punto de carga"
+      },
+      "description": {
+        "en": "Last values of a connector, for the next actions and conditions of the scene.",
+        "fr": "Dernières valeurs d'une prise, pour les actions et conditions suivantes de la scène.",
+        "de": "Letzte Werte eines Anschlusses, für die folgenden Aktionen und Bedingungen der Szene.",
+        "es": "Últimos valores de un conector, para las siguientes acciones y condiciones de la escena."
+      },
+      "timeout_seconds": 10,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "connected",
+          "type": "boolean",
+          "label": {
+            "en": "Charge point online",
+            "fr": "Borne en ligne",
+            "de": "Ladestation online",
+            "es": "Punto de carga conectado"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Connector status (OCPP)",
+            "fr": "État de la prise (OCPP)",
+            "de": "Anschlussstatus (OCPP)",
+            "es": "Estado del conector (OCPP)"
+          }
+        },
+        {
+          "key": "charging",
+          "type": "boolean",
+          "label": {
+            "en": "Charging",
+            "fr": "En charge",
+            "de": "Lädt",
+            "es": "Cargando"
+          }
+        },
+        {
+          "key": "plugged",
+          "type": "boolean",
+          "label": {
+            "en": "Vehicle plugged",
+            "fr": "Véhicule branché",
+            "de": "Fahrzeug angesteckt",
+            "es": "Vehículo conectado"
+          }
+        },
+        {
+          "key": "power_kw",
+          "type": "number",
+          "label": {
+            "en": "Charging power (kW)",
+            "fr": "Puissance de charge (kW)",
+            "de": "Ladeleistung (kW)",
+            "es": "Potencia de carga (kW)"
+          }
+        },
+        {
+          "key": "session_kwh",
+          "type": "number",
+          "label": {
+            "en": "Session energy (kWh)",
+            "fr": "Énergie de la session (kWh)",
+            "de": "Energie der Sitzung (kWh)",
+            "es": "Energía de la sesión (kWh)"
+          }
+        },
+        {
+          "key": "energy_kwh",
+          "type": "number",
+          "label": {
+            "en": "Energy meter (kWh)",
+            "fr": "Compteur d'énergie (kWh)",
+            "de": "Energiezähler (kWh)",
+            "es": "Contador de energía (kWh)"
+          }
+        },
+        {
+          "key": "current_limit",
+          "type": "number",
+          "label": {
+            "en": "Current limit (A)",
+            "fr": "Limite de courant (A)",
+            "de": "Stromlimit (A)",
+            "es": "Límite de corriente (A)"
+          }
+        },
+        {
+          "key": "error_code",
+          "type": "string",
+          "label": {
+            "en": "Error code (OCPP)",
+            "fr": "Code d'erreur (OCPP)",
+            "de": "Fehlercode (OCPP)",
+            "es": "Código de error (OCPP)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_charger",
+      "label": {
+        "en": "Refresh a charge point",
+        "fr": "Rafraîchir une borne",
+        "de": "Ladestation aktualisieren",
+        "es": "Actualizar un punto de carga"
+      },
+      "description": {
+        "en": "Ask the charge point to send its status and meter values again.",
+        "fr": "Demande à la borne de renvoyer son état et ses mesures.",
+        "de": "Bittet die Ladestation, Status und Messwerte erneut zu senden.",
+        "es": "Pide al punto de carga que reenvíe su estado y sus medidas."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "connected",
+          "type": "boolean",
+          "label": {
+            "en": "Charge point online",
+            "fr": "Borne en ligne",
+            "de": "Ladestation online",
+            "es": "Punto de carga conectado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "unlock_connector",
+      "label": {
+        "en": "Unlock the cable",
+        "fr": "Déverrouiller le câble",
+        "de": "Kabel entriegeln",
+        "es": "Desbloquear el cable"
+      },
+      "description": {
+        "en": "Release the cable locked in the connector.",
+        "fr": "Libère le câble verrouillé dans la prise.",
+        "de": "Gibt das im Anschluss verriegelte Kabel frei.",
+        "es": "Libera el cable bloqueado en el conector."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "unlocked",
+          "type": "boolean",
+          "label": {
+            "en": "Cable released",
+            "fr": "Câble libéré",
+            "de": "Kabel freigegeben",
+            "es": "Cable liberado"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Answer (OCPP)",
+            "fr": "Réponse (OCPP)",
+            "de": "Antwort (OCPP)",
+            "es": "Respuesta (OCPP)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "reset_charger",
+      "label": {
+        "en": "Restart a charge point",
+        "fr": "Redémarrer une borne",
+        "de": "Ladestation neu starten",
+        "es": "Reiniciar un punto de carga"
+      },
+      "description": {
+        "en": "Restart the charge point of a connector.",
+        "fr": "Redémarre la borne d'une prise.",
+        "de": "Startet die Ladestation eines Anschlusses neu.",
+        "es": "Reinicia el punto de carga de un conector."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        },
+        {
+          "key": "type",
+          "type": "select",
+          "label": {
+            "en": "Restart",
+            "fr": "Redémarrage",
+            "de": "Neustart",
+            "es": "Reinicio"
+          },
+          "required": false,
+          "default": "soft",
+          "options": [
+            {
+              "value": "soft",
+              "label": {
+                "en": "Soft (ends the charge cleanly)",
+                "fr": "Doux (termine la charge proprement)",
+                "de": "Sanft (beendet die Ladung sauber)",
+                "es": "Suave (termina la carga limpiamente)"
+              }
+            },
+            {
+              "value": "hard",
+              "label": {
+                "en": "Hard (reboot)",
+                "fr": "Complet (redémarrage)",
+                "de": "Hart (Neustart)",
+                "es": "Completo (reinicio)"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "type",
+          "type": "string",
+          "label": {
+            "en": "Restart type",
+            "fr": "Type de redémarrage",
+            "de": "Art des Neustarts",
+            "es": "Tipo de reinicio"
+          }
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "key": "charger",
+      "label": {
+        "en": "EVBox charge point",
+        "fr": "Borne EVBox",
+        "de": "EVBox-Ladestation",
+        "es": "Punto de carga EVBox"
+      },
+      "description": {
+        "en": "Status, power, session energy and charge buttons of a connector.",
+        "fr": "État, puissance, énergie de la session et boutons de charge d'une prise.",
+        "de": "Status, Leistung, Sitzungsenergie und Ladetasten eines Anschlusses.",
+        "es": "Estado, potencia, energía de la sesión y botones de carga de un conector."
+      },
+      "icon": "battery-charging",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Connector",
+            "fr": "Prise",
+            "de": "Anschluss",
+            "es": "Conector"
+          },
+          "required": true
+        }
+      ],
+      "action_timeout_seconds": 30
+    }
   ]
 }

@@ -68,6 +68,43 @@ In the **Configuration** tab:
 - **Unlock the cable**: releases the cable stuck in the socket (if the charge point supports it).
 - **Restart a charge point**: soft restart (ends the charge cleanly) or hard restart.
 
+## Scenes and dashboards
+
+### Scene triggers
+
+In the scene editor, the **EVBox** triggers fire on what happens at a socket. The **Connector** field limits a trigger to one socket; leave it empty for every socket. Each trigger fires once per change, never on a repeated report of the charge point.
+
+| Trigger                  | When                                                               | Filters           | Scene variables                                                                            |
+| ------------------------ | ------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------ |
+| Charging started         | A charge starts (badge, app or Gladys).                            | Connector         | charge point, connector, badge (idTag), energy meter (kWh)                                 |
+| Charging ended           | A charge ends.                                                     | Connector, reason | charge point, connector, session energy (kWh), duration (min), reason, badge, energy meter |
+| Connector status changed | The socket changes status (available, charging, paused, faulted…). | Connector, status | charge point, connector, status, previous status, error code                               |
+| Vehicle plugged in       | A vehicle is plugged in.                                           | Connector         | charge point, connector, status                                                            |
+| Vehicle unplugged        | The vehicle is unplugged.                                          | Connector         | charge point, connector, energy of the last session (kWh)                                  |
+| Charge point fault       | The socket reports an error code or the Faulted status.            | Connector         | charge point, connector, error code, status, details, vendor error code                    |
+| Charge point offline     | The charge point loses its connection to Gladys (once per socket). | Connector         | charge point, connector                                                                    |
+| Charge point online      | The charge point connects to Gladys again (once per socket).       | Connector         | charge point, connector                                                                    |
+
+The statuses and the reasons are the OCPP 1.6 ones (`Available`, `Preparing`, `Charging`, `SuspendedEV`, `SuspendedEVSE`, `Finishing`, `Reserved`, `Unavailable`, `Faulted`; reasons `Local`, `Remote`, `EVDisconnected`, `EnergyLimitReached`…).
+
+### Scene actions
+
+| Action                       | Fields                              | Outputs for the rest of the scene                                                                              |
+| ---------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Start charging               | Connector, current limit (optional) | already charging, current limit                                                                                |
+| Stop charging                | Connector                           | was charging, session energy (kWh)                                                                             |
+| Set the current limit        | Connector, current limit (A)        | current limit applied (kept between 6 A and the maximum current of the configuration)                          |
+| Read the charge point status | Connector                           | online, status, charging, vehicle plugged, power (kW), session energy, energy meter, current limit, error code |
+| Refresh a charge point       | Connector                           | online (an offline charge point does not fail the scene)                                                       |
+| Unlock the cable             | Connector                           | cable released, OCPP answer                                                                                    |
+| Restart a charge point       | Connector, restart (soft or hard)   | restart type                                                                                                   |
+
+"Read the charge point status" gives the last values the charge point sent: follow it with a condition on its outputs, e.g. only start the charge when the vehicle is plugged in.
+
+### Dashboard widget
+
+The **EVBox charge point** widget shows one socket (chosen in its settings): live charging power, session energy and current limit, the power curve of the last 24 hours, the connection, the socket status, the vehicle and the error code if any. While the charge point is connected, buttons start or stop the charge, unlock the cable (after a confirmation) and refresh the values.
+
 ## Limitations
 
 - OCPP 1.6J only (not OCPP 2.0.1), without TLS nor password: keep the charge point on your local network and use the "Allowed charge points" list.
