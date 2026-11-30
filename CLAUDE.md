@@ -114,6 +114,8 @@ SDK des intégrations externes Gladys (obligatoire) :
 
 Déclencheurs, actions de scène et widgets (obligatoire) :
 
+- Sauf pour une intégration de type `calendar` ou `ai` (champ `type` du manifeste) : Gladys n'a ni déclencheurs, ni actions de scène, ni widgets pour ces types. Ne pas en écrire, retirer les exemples du modèle (entrées du manifeste, code, tests, documentation) et ignorer le reste de cette section.
+- Pour les autres types que `device` (`communication`, `weather`, `provider`, `tts`…) : ces entrées sont facultatives. En écrire seulement si elles sont vraiment utiles (un `provider` doit en déclarer au moins une) ; sinon retirer les exemples du modèle (entrées du manifeste, code, tests, documentation).
 - Le modèle n'en a que des exemples (`motion_detected`, `identify_device`, `demo_status`) : les **remplacer** par ceux de cette intégration, jamais les supprimer sans rien mettre à la place.
 - `scene_triggers` : au moins un déclencheur pour chaque événement utile du service ou des appareils (alerte, changement d'état, nouvelle donnée, appareil hors ligne…), avec des `fields` pour filtrer et des `variables` pour la scène.
 - `scene_actions` : une action pour chaque commande utile du service (rafraîchir, envoyer, activer…), avec ses `fields` et `outputs`.
